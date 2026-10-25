@@ -1,0 +1,88 @@
+# Plataforma digital para gimnasios
+
+Plataforma integral que combina gestión de membresías, reservas de clases,
+clases personalizadas, noticias institucionales y una red social privada para
+miembros de gimnasios. Diseñada desde el inicio para varias cadenas y sedes,
+con aislamiento estricto de datos entre organizaciones.
+
+**Cliente piloto previsto:** Imperial Gym (solo con datos ficticios hasta contar
+con autorización formal y controles de protección de datos).
+
+## Estado actual
+
+| Etapa | Descripción | Estado |
+|---|---|---|
+| 0 | Diagnóstico e instalación del entorno | Completada |
+| 1 | Organización del proyecto y repositorio | En curso |
+| 2 | Arquitectura y diseño técnico | Pendiente |
+| 3 | Base de datos local y migraciones | Pendiente |
+| 4 | Backend mínimo | Pendiente |
+
+El plan completo de etapas está en las instrucciones del proyecto.
+
+## Arquitectura
+
+- **Monolito modular** con una **API REST** centralizada.
+- Todas las interfaces (app móvil, web de usuarios y panel administrativo)
+  consumen la misma API. Ningún cliente se conecta directamente a la base de datos.
+- Módulos del backend: `identity`, `memberships`, `gym-management`, `social`,
+  `classes`, `payments`, `notifications`, `moderation`.
+
+## Estructura del repositorio
+
+```
+GYM/
+├── backend/          API Spring Boot (pendiente, Etapa 4)
+├── apps/
+│   ├── mobile/       App Expo / React Native (pendiente, Etapa 12)
+│   └── web/          Next.js: web de usuarios + panel /admin (pendiente, Etapa 13)
+└── docs/
+    ├── decisiones/   Registro de decisiones técnicas (ADR)
+    └── requisitos/   Requisitos funcionales detallados
+```
+
+## Tecnologías y versiones del entorno de desarrollo
+
+| Herramienta | Versión |
+|---|---|
+| Java (Eclipse Temurin, LTS) | 25 |
+| Spring Boot | 4.1.x |
+| Maven | Maven Wrapper incluido en el backend (no requiere instalación) |
+| PostgreSQL | 18 (instalación local en Windows) |
+| Node.js (LTS) / npm | 24 / 11 |
+| React Native + Expo + TypeScript | Versión estable vigente al crear la app |
+| React + Next.js + TypeScript | Versión estable vigente al crear la web |
+| Git | 2.55 o superior |
+
+Sistema de desarrollo de referencia: Windows 11, PowerShell, Visual Studio Code.
+
+## Requisitos previos para desarrollar
+
+1. Java 25 (Temurin) con `JAVA_HOME` configurado.
+2. PostgreSQL 18 con su servicio en ejecución y `psql` en el PATH.
+3. Node.js 24 LTS.
+4. En PowerShell, directiva de ejecución `RemoteSigned` para el usuario actual
+   (necesaria para `npm` y `npx`).
+
+## Cómo ejecutar
+
+Pendiente: se documentará cuando existan el backend y las aplicaciones.
+
+## Seguridad y datos
+
+- Los secretos se gestionan con variables de entorno. **Nunca** se suben
+  archivos `.env` al repositorio; solo plantillas `.env.example` sin valores reales.
+- Durante el desarrollo se usan exclusivamente **datos ficticios**.
+- La cédula y los datos personales nunca se exponen en perfiles públicos ni en
+  respuestas innecesarias de la API.
+
+## Presupuesto
+
+Etapa de desarrollo con costo **$0 COP**: todo funciona localmente. Cualquier
+servicio externo se evaluará antes de usarlo (plan gratuito permanente, límites,
+exigencia de tarjeta, uso comercial).
+
+## Documentación
+
+- [ADR 0001 – Stack tecnológico y entorno](docs/decisiones/0001-stack-y-entorno.md)
+- [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)

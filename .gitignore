@@ -1,0 +1,73 @@
+# =====================================================================
+# .gitignore raíz - Plataforma digital para gimnasios
+# Red de seguridad para todo el monorepositorio. Cada app (backend,
+# mobile, web) podrá tener además su propio .gitignore generado.
+# =====================================================================
+
+# ---------- Secretos y variables de entorno ----------
+# Nunca subir credenciales. Sí se versionan las plantillas .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+
+# ---------- Java / Maven / Spring Boot ----------
+target/
+*.class
+hs_err_pid*
+replay_pid*
+
+# ---------- IDEs y editores ----------
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+.vscode/*
+!.vscode/extensions.json
+
+# ---------- Node.js ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# ---------- Next.js ----------
+.next/
+out/
+
+# ---------- Expo / React Native ----------
+.expo/
+dist/
+web-build/
+
+# ---------- TypeScript ----------
+*.tsbuildinfo
+
+# ---------- Pruebas y cobertura ----------
+coverage/
+
+# ---------- Logs ----------
+logs/
+*.log
+
+# ---------- Archivos locales de desarrollo ----------
+# Imágenes subidas durante pruebas locales (no van al repositorio)
+uploads/
+# Copias de bases de datos (pueden contener datos personales)
+*.dump
+*.backup
+
+# ---------- Sistema operativo ----------
+Thumbs.db
+Desktop.ini
+.DS_Store
