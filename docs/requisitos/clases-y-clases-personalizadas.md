@@ -45,11 +45,13 @@ Sesiones individuales o de grupo reducido con un instructor, con **costo adicion
 
 - Pueden ser **instructores del gimnasio** o **instructores externos**.
 - Un instructor externo solo puede operar si el gimnasio lo **autoriza**:
-  1. El instructor se registra y solicita trabajar con una organización/sede.
+  1. El instructor se registra y solicita trabajar en una o varias sedes del gimnasio.
   2. Un administrador con permiso aprueba o rechaza la solicitud.
   3. El gimnasio puede **revocar** la autorización en cualquier momento; la
      acción queda auditada.
-- Un instructor puede estar autorizado en varias organizaciones sin mezclar sus datos.
+- Un instructor puede estar autorizado en varias sedes del mismo gimnasio. Si
+  trabaja también con otro gimnasio, tendrá una cuenta independiente en la
+  instalación de ese gimnasio (ver ADR 0002).
 - Perfil público del instructor: nombre visible, foto, especialidades, biografía,
   sedes donde atiende y tarifas. Sus datos privados no se exponen.
 
@@ -69,14 +71,15 @@ Sesiones individuales o de grupo reducido con un instructor, con **costo adicion
 
 - Todas las reglas (permisos, cupos, autorizaciones, pagos) se validan en el
   backend, nunca solo en la interfaz.
-- Aislamiento estricto de datos entre organizaciones.
+- Cada gimnasio funciona en una instalación independiente (ver ADR 0002);
+  dentro de ella, clases, instructores y reservas se organizan por sede.
 - Acciones administrativas (autorizar/revocar instructores, cancelar clases) quedan auditadas.
 
 ## 5. Entidades preliminares (a refinar en la Etapa 2)
 
 - `class_types`, `class_sessions`, `reservations` (clases grupales).
 - `instructors` (perfil del instructor, interno o externo).
-- `instructor_authorizations` (organización/sede, estado, aprobado por, fechas).
+- `instructor_authorizations` (sede, estado, aprobado por, fechas).
 - `instructor_availability` (franjas publicadas).
 - `personal_bookings` (reservas de clases personalizadas y su estado).
 - `personal_booking_payments` (referencias al proveedor de pagos; nunca datos de tarjeta).

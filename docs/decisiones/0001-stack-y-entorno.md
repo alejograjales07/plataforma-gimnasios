@@ -12,7 +12,8 @@ usuarios y panel administrativo. Restricciones principales:
 - Presupuesto de desarrollo de **$0 COP**.
 - Equipo de desarrollo: Windows 11 Home, **7,4 GB de RAM**, ~43 GB libres.
 - Dispositivo de pruebas móvil: iPhone 13 Pro.
-- Producto multi-organización (varias cadenas) con aislamiento de datos.
+- Producto vendible a varios gimnasios con aislamiento de datos.
+  *Nota: el modelo concreto (una instalación por gimnasio) se definió en el ADR 0002.*
 
 ## Decisiones
 

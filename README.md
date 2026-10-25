@@ -2,8 +2,10 @@
 
 Plataforma integral que combina gestión de membresías, reservas de clases,
 clases personalizadas, noticias institucionales y una red social privada para
-miembros de gimnasios. Diseñada desde el inicio para varias cadenas y sedes,
-con aislamiento estricto de datos entre organizaciones.
+miembros de gimnasios. Cada gimnasio recibe su **propia instalación**: app con
+su nombre y marca en las tiendas, backend y base de datos independientes. Todas
+las instalaciones se generan desde **el mismo código** con una configuración de
+marca por cliente (ver [ADR 0002](docs/decisiones/0002-instalacion-por-gimnasio.md)).
 
 **Cliente piloto previsto:** Imperial Gym (solo con datos ficticios hasta contar
 con autorización formal y controles de protección de datos).
@@ -13,12 +15,20 @@ con autorización formal y controles de protección de datos).
 | Etapa | Descripción | Estado |
 |---|---|---|
 | 0 | Diagnóstico e instalación del entorno | Completada |
-| 1 | Organización del proyecto y repositorio | En curso |
-| 2 | Arquitectura y diseño técnico | Pendiente |
+| 1 | Organización del proyecto y repositorio | Completada |
+| 2 | Arquitectura y diseño técnico | En curso |
 | 3 | Base de datos local y migraciones | Pendiente |
 | 4 | Backend mínimo | Pendiente |
 
 El plan completo de etapas está en las instrucciones del proyecto.
+
+## Modelo de producto
+
+- **Una instalación por gimnasio** (single-tenant): datos físicamente separados.
+- Un gimnasio puede tener **varias sedes** dentro de su instalación.
+- **Regla de oro:** un solo código para todos los clientes. Nada específico de
+  un gimnasio (nombre, logo, colores, identificadores de app) se escribe en el
+  código; todo va en configuración. Imperial Gym es la primera configuración.
 
 ## Arquitectura
 
@@ -85,4 +95,6 @@ exigencia de tarjeta, uso comercial).
 ## Documentación
 
 - [ADR 0001 – Stack tecnológico y entorno](docs/decisiones/0001-stack-y-entorno.md)
+- [ADR 0002 – Una instalación por gimnasio](docs/decisiones/0002-instalacion-por-gimnasio.md)
+- [Diseño 01 – Identidad, usuarios y sedes](docs/diseno/01-identidad-y-sedes.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
