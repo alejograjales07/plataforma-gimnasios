@@ -97,4 +97,6 @@ exigencia de tarjeta, uso comercial).
 - [ADR 0001 – Stack tecnológico y entorno](docs/decisiones/0001-stack-y-entorno.md)
 - [ADR 0002 – Una instalación por gimnasio](docs/decisiones/0002-instalacion-por-gimnasio.md)
 - [Diseño 01 – Identidad, usuarios y sedes](docs/diseno/01-identidad-y-sedes.md)
+- [Diseño 02 – Roles y permisos](docs/diseno/02-roles-y-permisos.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
+- [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)

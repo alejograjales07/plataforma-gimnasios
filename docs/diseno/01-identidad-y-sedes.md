@@ -89,7 +89,8 @@ Separada de `users` para restringir su acceso a roles autorizados.
 | `last_names` | `varchar(100)` | Obligatorio |
 | `document_type` | `varchar(10)` | `CC` (cédula), `CE` (cédula de extranjería), `PA` (pasaporte), `PPT` (permiso por protección temporal) |
 | `document_number` | `varchar(30)` | Obligatorio |
-| `phone` | `varchar(30)` | Opcional |
+| `birth_date` | `date` | Obligatorio. Se usa para verificar la mayoría de edad |
+| `phone` | `varchar(16)` | Opcional. Formato internacional E.164 (por ejemplo, `+573001234567`) |
 | `created_at`, `updated_at` | `timestamptz` | Obligatorios |
 
 Restricción: único (`document_type`, `document_number`).
@@ -140,18 +141,23 @@ users ──1:N── data_policy_acceptances
 ## 5. Reglas de negocio de esta parte
 
 1. Correo, alias y documento son únicos dentro de la instalación.
-2. Una cuenta nueva queda en `PENDING_VERIFICATION` hasta verificar el correo.
-3. Registrarse exige aceptar la versión vigente de la política de tratamiento de datos.
-4. La vinculación de la cuenta con un cliente real del gimnasio (y su membresía)
+2. **La app es solo para mayores de 18 años.** El backend calcula la edad con
+   `birth_date` y la zona horaria del gimnasio, y rechaza el registro de menores.
+   Los clientes menores de edad gestionan su membresía en recepción, fuera de la app.
+3. Una cuenta nueva queda en `PENDING_VERIFICATION` hasta verificar el correo.
+4. Registrarse exige aceptar la versión vigente de la política de tratamiento de datos.
+5. La vinculación de la cuenta con un cliente real del gimnasio (y su membresía)
    se diseña en el Diseño 03; tener una cuenta no implica tener membresía.
-5. La eliminación solicitada por el titular anonimiza `user_private_data` y
+6. La eliminación solicitada por el titular anonimiza `user_private_data` y
    `profiles`, marca la cuenta como `ANONYMIZED` y conserva solo lo exigido por
    ley o contabilidad.
 
 ## 6. Pendientes
 
-- **Menores de edad:** ¿Imperial Gym tiene clientes menores de 18 años? Su
-  tratamiento de datos requiere autorización del representante legal. Si aplica,
-  se añadirá fecha de nacimiento, el tipo de documento `TI` y el flujo de autorización.
+- ~~Menores de edad~~ **Resuelto (2026-10-24):** la app es solo para mayores de
+  edad. Al importar registros del gimnasio (Diseño 03), los clientes menores no
+  podrán vincularse a una cuenta.
+- Consentimientos por canal de comunicación (correo, push, WhatsApp/SMS): se
+  diseñarán junto con el módulo de notificaciones.
 - Algoritmo de hash y política de contraseñas: Diseño 04.
 - Validación legal de la política de tratamiento de datos antes de usar datos reales.
