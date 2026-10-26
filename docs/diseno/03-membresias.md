@@ -1,0 +1,198 @@
+# Diseño 03 – Planes, membresías, ingresos y vinculación
+
+- **Fecha:** 2026-10-26
+- **Estado:** Aprobado (borrador técnico; reglas comerciales de Imperial Gym por confirmar)
+- **Módulo:** `memberships`
+- **Decisiones relacionadas:** ADR 0002, Diseño 01, Diseño 02
+- **Referencia de negocio:** `docs/clientes/imperial-gym.md`
+
+## 1. Conceptos
+
+| Concepto | Significado |
+|---|---|
+| **Plan** | Producto que vende el gimnasio (Mensual, Plan Ultra, Ticketera…). |
+| **Membresía** | Un período concreto que un cliente adquirió de un plan. Cada renovación es una membresía nueva. |
+| **Estado efectivo** | Situación actual del cliente, **calculada por el servidor**; no se edita a mano. |
+| **Ingreso (check-in)** | Registro de que un cliente entró a una sede en un momento dado. |
+| **Vinculación** | Confirmación presencial de que una cuenta de la app pertenece a un cliente real del gimnasio. |
+
+## 2. Planes – `membership_plans`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `uuid` | PK, `uuidv7()` |
+| `code` | `varchar(40)` | Único. Ej.: `MENSUAL`, `ULTRA`, `TICKETERA_15` |
+| `name` | `varchar(80)` | Obligatorio |
+| `description` | `varchar(1000)` | Texto comercial (obsequios, apoyo de entrenador…) |
+| `plan_type` | `varchar(15)` | `TIME_BASED` (por tiempo) / `VISIT_PACK` (por entradas) |
+| `duration_unit` | `varchar(10)` | `MONTHS` / `DAYS` |
+| `duration_value` | `smallint` | > 0. Ej.: 1 mes, 3 meses, 30 días |
+| `visits_included` | `smallint` | Obligatorio solo si `VISIT_PACK`. Ej.: 15 |
+| `max_visits_per_day` | `smallint` | Por defecto 1. Ingresos que consumen entrada por día |
+| `validity_starts_on` | `varchar(15)` | `PURCHASE` (desde la compra) / `FIRST_VISIT` (desde el primer ingreso). Por confirmar para la ticketera |
+| `branch_access` | `varchar(15)` | `HOME_BRANCH` / `ALL_BRANCHES` / `SELECTED_BRANCHES` |
+| `includes_group_classes` | `boolean` | Si da acceso a clases grupales sin costo extra |
+| `guest_passes_per_month` | `smallint` | Por defecto 0. Ultra: 4 |
+| `guest_passes_per_branch_per_month` | `smallint` | Opcional. Ultra: 2 |
+| `price_cop` | `bigint` | Precio en pesos colombianos (entero, sin decimales). ≥ 0 |
+| `is_active` | `boolean` | Los planes no se borran: se desactivan |
+| `sort_order` | `smallint` | Orden de presentación |
+| `created_at`, `updated_at` | `timestamptz` | Obligatorios |
+
+### 2.1 `membership_plan_branches`
+Solo para `SELECTED_BRANCHES`: (`plan_id`, `branch_id`), PK compuesta.
+
+## 3. Membresías – `memberships`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `uuid` | PK, `uuidv7()` |
+| `user_id` | `uuid` | FK → `users.id` |
+| `plan_id` | `uuid` | FK → `membership_plans.id` |
+| `home_branch_id` | `uuid` | FK → `branches.id`. Obligatorio si el plan es `HOME_BRANCH` |
+| `plan_name_snapshot` | `varchar(80)` | Copia al momento de la compra |
+| `price_cop_snapshot` | `bigint` | Precio pagado |
+| `plan_snapshot` | `jsonb` | Copia de las condiciones del plan (acceso, clases, invitados, entradas) |
+| `start_date` | `date` | Fecha de calendario (zona del gimnasio). Nula si `FIRST_VISIT` y aún sin ingresos |
+| `end_date` | `date` | Inclusiva. Nula en el mismo caso |
+| `visits_included` | `smallint` | Copia del plan (solo `VISIT_PACK`) |
+| `visits_used` | `smallint` | Por defecto 0. `CHECK (visits_used <= visits_included)` |
+| `origin` | `varchar(15)` | `RECEPTION` / `ONLINE_PAYMENT` / `IMPORT` |
+| `payment_reference` | `varchar(100)` | Opcional (Etapa de pagos) |
+| `registered_by` | `uuid` | FK → `users.id`. Empleado que la registró (nulo si fue pago en línea) |
+| `suspended_at` | `timestamptz` | Opcional |
+| `suspension_reason` | `varchar(500)` | Obligatorio si está suspendida |
+| `cancelled_at` | `timestamptz` | Opcional (anulación por error o reembolso) |
+| `cancellation_reason` | `varchar(500)` | Obligatorio si está anulada |
+| `created_at`, `updated_at` | `timestamptz` | Obligatorios |
+
+Reglas:
+- **Snapshot:** cambiar el precio o las condiciones de un plan no altera membresías ya adquiridas.
+- Las membresías no se borran: se **anulan** con motivo y auditoría.
+- Cualquier corrección manual de fechas requiere `memberships.manual_adjust` y genera auditoría con valores anteriores y nuevos.
+
+## 4. Estado efectivo (calculado)
+
+Se calcula en el servidor con la **fecha actual en la zona horaria del gimnasio**.
+Nunca depende del reloj del teléfono.
+
+| Prioridad | Estado | Condición |
+|---|---|---|
+| 1 | `PENDING_VERIFICATION` | La cuenta no está vinculada (sección 7) |
+| 2 | `SUSPENDED` | La membresía vigente tiene `suspended_at` |
+| 3 | `ACTIVE` | Existe una membresía no anulada con `start_date ≤ hoy ≤ end_date + días de gracia` y, si es `VISIT_PACK`, `visits_used < visits_included` |
+| 4 | `SCHEDULED` | No hay membresía activa, pero existe una con `start_date > hoy` |
+| 5 | `EXPIRED` | Tuvo membresías y ninguna cumple lo anterior |
+| 6 | `NONE` | Vinculado, sin ninguna membresía registrada |
+
+Un ticketera `FIRST_VISIT` sin ingresos se considera `ACTIVE` (lista para usar)
+hasta su primer ingreso, que fija `start_date` y `end_date`.
+
+Parámetro en configuración del gimnasio: `grace_days` (por defecto 0).
+
+## 5. Reglas de renovación y fechas
+
+1. **Renovación anticipada:** la nueva membresía empieza el día siguiente al
+   `end_date` de la vigente (no se pierden días) → estado `SCHEDULED` hasta entonces.
+2. **Renovación tras vencimiento:** empieza el día de la renovación.
+3. **Meses calendario:** `start_date` 15-oct → `end_date` 14-nov. Si el día no
+   existe en el mes final, termina el último día de ese mes.
+   *(Por confirmar con el gimnasio si usan mes calendario o 30 días.)*
+4. **Días (`DAYS`):** `end_date = start_date + duration_value − 1`.
+5. **Superposición:** el backend impide dos membresías del mismo cliente que se
+   solapen en fechas (validación en servicio con bloqueo de fila del usuario).
+
+## 6. Ingresos – `check_ins`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `uuid` | PK, `uuidv7()` |
+| `user_id` | `uuid` | FK → `users.id` |
+| `membership_id` | `uuid` | FK → `memberships.id` |
+| `branch_id` | `uuid` | FK → `branches.id` |
+| `checked_in_at` | `timestamptz` | Obligatorio |
+| `local_date` | `date` | Fecha en la zona del gimnasio (para límites diarios) |
+| `consumed_visit` | `boolean` | Si descontó una entrada |
+| `method` | `varchar(15)` | `RECEPTION` (MVP) / `QR` (futuro) |
+| `registered_by` | `uuid` | FK → `users.id`. Empleado que lo registró |
+| `created_at` | `timestamptz` | Obligatorio |
+
+Reglas:
+- Solo con estado `ACTIVE` y si la membresía cubre esa sede.
+- `VISIT_PACK`: se valida y descuenta en **una sola transacción** con bloqueo de
+  la fila de la membresía, para que dos registros simultáneos no gasten la misma entrada.
+- Respeta `max_visits_per_day`; un segundo ingreso el mismo día puede registrarse
+  sin consumir entrada si la política lo permite.
+- Configuración del gimnasio: `check_in_required_for_time_plans` (por defecto `false`).
+- Futuro: QR personal en la app, rotativo y de corta duración, escaneado en recepción.
+
+## 7. Invitados – `guest_visits`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `id` | `uuid` | PK, `uuidv7()` |
+| `host_user_id` | `uuid` | FK → `users.id`. Cliente que invita |
+| `membership_id` | `uuid` | FK → `memberships.id` |
+| `branch_id` | `uuid` | FK → `branches.id` |
+| `guest_name` | `varchar(120)` | Obligatorio |
+| `guest_document_number` | `varchar(30)` | Opcional (mínimo necesario; definir con el gimnasio) |
+| `visited_at` | `timestamptz` | Obligatorio |
+| `registered_by` | `uuid` | FK → `users.id` |
+| `created_at` | `timestamptz` | Obligatorio |
+
+El backend controla los límites del plan por mes calendario y por sede.
+
+## 8. Vinculación de la cuenta – `member_verifications`
+
+| Columna | Tipo | Reglas |
+|---|---|---|
+| `user_id` | `uuid` | PK y FK → `users.id` |
+| `status` | `varchar(15)` | `PENDING` / `VERIFIED` / `REJECTED` |
+| `external_client_id` | `varchar(60)` | Opcional. ID del cliente en el sistema actual del gimnasio, si existe |
+| `verified_by` | `uuid` | FK → `users.id` |
+| `verified_at` | `timestamptz` | Opcional |
+| `verification_branch_id` | `uuid` | FK → `branches.id`. Sede donde se verificó |
+| `notes` | `varchar(500)` | Opcional |
+| `created_at`, `updated_at` | `timestamptz` | Obligatorios |
+
+Flujo MVP (presencial):
+1. La persona crea su cuenta en la app → `PENDING`.
+2. En recepción, un empleado con `members.link` verifica el **documento físico**,
+   localiza la cuenta (alias, correo o QR) y la marca `VERIFIED`.
+3. Registra la membresía vigente del cliente (plan, fechas, entradas restantes).
+
+Reglas:
+- Nunca se vincula automáticamente solo por coincidencia de cédula.
+- Una futura importación masiva (Excel/software del gimnasio) servirá para
+  precargar datos, pero la verificación de identidad seguirá siendo necesaria.
+- Toda vinculación o rechazo queda auditado.
+
+## 9. Configuración del gimnasio (añadir a `gym_settings`)
+
+| Parámetro | Por defecto |
+|---|---|
+| `grace_days` | 0 |
+| `check_in_required_for_time_plans` | `false` |
+| `month_calculation` | `CALENDAR_MONTH` (alternativa: `THIRTY_DAYS`) |
+
+## 10. Permisos nuevos
+
+| Código | Descripción | Roles |
+|---|---|---|
+| `checkins.register` | Registrar ingresos e invitados | RECEPTIONIST (sede), BRANCH_ADMIN (sede), GYM_ADMIN |
+| `memberships.register` | Registrar una membresía pagada en recepción | RECEPTIONIST (sede), BRANCH_ADMIN (sede), GYM_ADMIN |
+
+`members.link` y `memberships.manual_adjust` ya existen (Diseño 02).
+
+## 11. Pruebas mínimas
+
+- El estado cambia a `EXPIRED` al día siguiente del `end_date` según la zona del gimnasio.
+- Dos ingresos simultáneos sobre una ticketera con 1 entrada restante: solo uno se acepta.
+- Un plan `HOME_BRANCH` no permite ingresar a otra sede.
+- Cambiar el precio de un plan no altera membresías existentes.
+- Una renovación anticipada no se solapa ni pierde días.
+- Un `MEMBER` no puede registrarse ingresos ni membresías a sí mismo.
+
+## 12. Pendientes
+
+Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.

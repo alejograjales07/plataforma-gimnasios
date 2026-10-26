@@ -98,5 +98,7 @@ exigencia de tarjeta, uso comercial).
 - [ADR 0002 – Una instalación por gimnasio](docs/decisiones/0002-instalacion-por-gimnasio.md)
 - [Diseño 01 – Identidad, usuarios y sedes](docs/diseno/01-identidad-y-sedes.md)
 - [Diseño 02 – Roles y permisos](docs/diseno/02-roles-y-permisos.md)
+- [Diseño 03 – Planes, membresías, ingresos y vinculación](docs/diseno/03-membresias.md)
+- [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
