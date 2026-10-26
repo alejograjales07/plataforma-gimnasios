@@ -31,7 +31,7 @@ Por confirmar: si el horario es igual en todas las sedes.
 
 | Plan | Precio (COP) | Condiciones publicadas |
 |---|---|---|
-| **Mensual (plan normal)** | Por confirmar | Acceso a una sede |
+| **Mensual (plan normal)** | 90.000 (observado en un tiquete de dic. 2025; confirmar) | Acceso a una sede |
 | **Plan Ultra** (precios 2026) | 120.000 | Acceso a ambas sedes; máquinas y zona de pesas; clases grupales sin costo extra; horarios amplios; 4 invitados al mes (2 por sede); apoyo de entrenador + app de rutinas; obsequio incluido |
 | **Ticketera Imperial** | 70.000 | 15 entradas, redimibles en 30 días desde la fecha de activación |
 | Trimestral / Anual | Por definir | Propuestos; confirmar si el gimnasio los ofrecerá |
@@ -58,10 +58,37 @@ y horarios especiales en **festivos**.
 - Instagram y TikTok.
 - Página de enlaces con: Contáctanos, Comunidad, **Feedback (buzón de sugerencias
   virtual)** y ubicación de cada sede en mapas.
-- Mencionan una **app de rutinas** en el Plan Ultra (nombre por confirmar).
+- **App propia "Imperial Gym 2.0"** (ver sección 5.1).
 
 Ideas derivadas (no priorizadas): buzón de sugerencias dentro de la app; botón
 "cómo llegar" por sede que abra el mapa.
+
+### 5.1 App actual "Imperial Gym 2.0" (lanzada a finales de 2025)
+
+Fuente: video promocional del gimnasio en TikTok (2025-12-24). Acceso exclusivo
+para miembros activos.
+
+| Función observada | Detalle |
+|---|---|
+| Inicio y calendario | Contenido no detallado en el video |
+| Métricas | Cálculo de porcentaje de grasa y masa muscular según peso y estatura |
+| Rutinas | Por nivel (nuevo, intermedio, avanzado) y día de la semana; cada ejercicio con video, explicación de la técnica, series y repeticiones |
+| Compras | Historial de compras y tiquetes de pago (número de tiquete consecutivo, productos, forma de pago) |
+| Métodos de pago | Sección presente; detalle desconocido |
+| Perfil | Foto, plan, fecha de vencimiento, tiempo en el gimnasio, número de compras |
+
+Indicios técnicos:
+- Los tiquetes consecutivos y el conteo de compras sugieren un **software de
+  gestión (caja y clientes)** del que la app es la cara móvil.
+- El selector junto al nombre "Imperial Gym 2.0" sugiere una **plataforma de un
+  proveedor** que atiende a varios gimnasios.
+
+No tiene (aparentemente): red social privada, noticias oficiales por sede,
+reservas de clases con cupos, clases personalizadas con instructores externos.
+
+Observación de privacidad: el video público muestra documento de identidad y
+teléfono de un cliente. No se registran aquí. Puede plantearse al gimnasio, con
+tacto, como recomendación de protección de datos.
 
 ## 6. Preguntas pendientes para el gimnasio
 
@@ -78,3 +105,12 @@ Ideas derivadas (no priorizadas): buzón de sugerencias dentro de la app; botón
 9. ¿Qué **app de rutinas** usan actualmente?
 10. ¿Qué datos piden a los **invitados** del Plan Ultra?
 11. ¿El horario de atención es igual en todas las sedes?
+
+### 6.1 Preguntas estratégicas (prioritarias, ver ADR 0003)
+
+12. ¿Qué **software** usan para caja y clientes? ¿Quién es el **proveedor** de la app "Imperial Gym 2.0"?
+13. ¿Cuánto pagan por él? ¿Están satisfechos? ¿Qué le falta?
+14. ¿Permite **exportar datos** o tiene **API** para conectarse con otros sistemas?
+15. ¿Les interesa una **comunidad privada**, **reservas de clases con cupos** y
+    **clases personalizadas** con instructores externos?
+16. ¿Cómo manejan hoy los **cupos** de las clases grupales?
