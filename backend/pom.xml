@@ -11,21 +11,8 @@
 	<groupId>co.gymplatform</groupId>
 	<artifactId>backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
-	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
-	</scm>
+	<name>gym-platform</name>
+	<description>API de la plataforma para gimnasios</description>
 	<properties>
 		<java.version>25</java.version>
 	</properties>
