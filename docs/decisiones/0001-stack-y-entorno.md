@@ -24,7 +24,7 @@ usuarios y panel administrativo. Restricciones principales:
 | 3 | **Spring Boot 4.1.x** | Versión estable vigente; compatible con Java 17 a 26. |
 | 4 | **Maven Wrapper** en lugar de Maven global | Fija la versión de Maven dentro del proyecto; nada que instalar. |
 | 5 | **PostgreSQL 18 instalado localmente** | Última versión estable (la 19 aún era release candidate). Costo cero y sin dependencia de proveedores externos. |
-| 6 | **Sin Docker en esta etapa** | Docker Desktop consume 2–4 GB de RAM; inviable con 7,4 GB junto al resto de herramientas. Se podrá reconsiderar más adelante. |
+| 6 | ~~Sin Docker en esta etapa~~ **Docker para pruebas** (modificada el 2026-10-27) | Por decisión del dueño del producto se instala Docker Desktop (gratuito para uso personal y pequeñas empresas). Para cuidar la RAM: PostgreSQL sigue instalado de forma nativa para el desarrollo diario; Docker se usa para pruebas de integración (Testcontainers) y herramientas auxiliares como Mailpit, con memoria limitada y sin arranque automático. |
 | 7 | **Node.js 24 LTS** | LTS activa y estable. Node 26 estaba recién entrando a LTS. Expo SDK actual exige Node ≥ 22.13. |
 | 8 | **Pruebas móviles con Expo Go en iPhone real** | El emulador de Android consume demasiada RAM. Probar en el dispositivo es gratuito. |
 | 9 | **Panel administrativo dentro de la app Next.js (`/admin`)** | Menos RAM, menos duplicación y un solo despliegue. La seguridad la garantiza el backend en cada petición. Puede separarse en el futuro sin cambiar la API. |

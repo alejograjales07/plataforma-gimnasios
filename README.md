@@ -63,6 +63,7 @@ GYM/
 | React Native + Expo + TypeScript | Versión estable vigente al crear la app |
 | React + Next.js + TypeScript | Versión estable vigente al crear la web |
 | Git | 2.55 o superior |
+| Docker Desktop | Para pruebas de integración y herramientas auxiliares |
 
 Sistema de desarrollo de referencia: Windows 11, PowerShell, Visual Studio Code.
 
@@ -100,6 +101,8 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 01 – Identidad, usuarios y sedes](docs/diseno/01-identidad-y-sedes.md)
 - [Diseño 02 – Roles y permisos](docs/diseno/02-roles-y-permisos.md)
 - [Diseño 03 – Planes, membresías, ingresos y vinculación](docs/diseno/03-membresias.md)
+- [Diseño 04 – Autenticación y sesiones](docs/diseno/04-autenticacion.md)
+- [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
 - [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
