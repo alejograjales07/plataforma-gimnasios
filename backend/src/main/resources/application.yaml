@@ -1,3 +1,23 @@
+# =====================================================================
+# Configuracion comun a todos los entornos.
+# Los datos de conexion a la base de datos van en el perfil
+# correspondiente (application-local.yaml) y en variables de entorno.
+# =====================================================================
 spring:
   application:
     name: gym-platform
+  jpa:
+    # Evita consultas a la base de datos fuera de los servicios
+    # (y elimina la advertencia de Spring Boot al arrancar).
+    open-in-view: false
+    hibernate:
+      # Flyway es el unico responsable del esquema.
+      # Hibernate solo verifica que las entidades coincidan con las tablas.
+      ddl-auto: validate
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Solo se expone el endpoint de salud.
+        include: health

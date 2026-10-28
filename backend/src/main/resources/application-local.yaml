@@ -1,0 +1,24 @@
+# =====================================================================
+# Perfil "local": desarrollo en tu computador con PostgreSQL nativo.
+# Se activa con: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+#
+# Las contrasenas NO se escriben aqui: se leen del archivo backend/.env
+# (ignorado por Git). Ver backend/.env.example.
+# =====================================================================
+server:
+  # El puerto 8080 esta ocupado en este equipo por otro programa
+  # (ApplicationWebServer). Se puede cambiar con la variable SERVER_PORT.
+  port: ${SERVER_PORT:8081}
+
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gymplatform_dev}
+    # La aplicacion usa el usuario de minimo privilegio.
+    username: ${DB_APP_USER:gym_app}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Flyway usa el usuario duenio del esquema para crear y modificar tablas.
+    user: ${DB_MIGRATOR_USER:gym_migrator}
+    password: ${DB_MIGRATOR_PASSWORD}
