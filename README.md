@@ -16,9 +16,10 @@ con autorización formal y controles de protección de datos).
 |---|---|---|
 | 0 | Diagnóstico e instalación del entorno | Completada |
 | 1 | Organización del proyecto y repositorio | Completada |
-| 2 | Arquitectura y diseño técnico | En curso |
-| 3 | Base de datos local y migraciones | Pendiente |
-| 4 | Backend mínimo | Pendiente |
+| 2 | Arquitectura y diseño técnico | Completada |
+| 3 | Base de datos local y migraciones | Completada |
+| 4 | Backend mínimo | Completada |
+| 5 | Modelo de dominio y persistencia | En curso |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -42,7 +43,7 @@ El plan completo de etapas está en las instrucciones del proyecto.
 
 ```
 GYM/
-├── backend/          API Spring Boot (pendiente, Etapa 4)
+├── backend/          API Spring Boot (Java 25, Spring Boot 4.1.2)
 ├── apps/
 │   ├── mobile/       App Expo / React Native (pendiente, Etapa 12)
 │   └── web/          Next.js: web de usuarios + panel /admin (pendiente, Etapa 13)
@@ -77,7 +78,36 @@ Sistema de desarrollo de referencia: Windows 11, PowerShell, Visual Studio Code.
 
 ## Cómo ejecutar
 
-Pendiente: se documentará cuando existan el backend y las aplicaciones.
+### Backend (perfil `local`)
+
+Requisitos: PostgreSQL 18 en ejecución y la base creada con
+`infra/local/postgres/01-crear-roles-y-base.sql` (ver comentarios del script).
+
+1. Crear el archivo de variables (una sola vez) y completar las contraseñas:
+   ```powershell
+   cd backend
+   Copy-Item .env.example .env
+   code .env
+   ```
+2. Arrancar:
+   ```powershell
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+   ```
+3. Comprobar: `Invoke-RestMethod http://localhost:8081/actuator/health` → `status: UP`.
+
+El puerto por defecto del perfil local es **8081** (el 8080 está ocupado en el
+equipo de desarrollo). Se cambia con `SERVER_PORT` en el `.env`.
+
+### Pruebas del backend
+
+Requieren **Docker Desktop abierto** (Testcontainers crea un PostgreSQL 18 temporal):
+
+```powershell
+cd backend
+.\mvnw.cmd clean test
+```
+
+Las apps móvil y web se documentarán cuando existan.
 
 ## Seguridad y datos
 
