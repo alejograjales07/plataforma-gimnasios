@@ -1,6 +1,7 @@
 package co.gymplatform.gymmanagement.infrastructure;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,9 @@ public interface BranchRepository extends JpaRepository<Branch, UUID> {
 
 	/** SELECT ... WHERE status = ? ORDER BY name ASC */
 	List<Branch> findAllByStatusOrderByNameAsc(BranchStatus status);
+
+	/** SELECT ... WHERE slug = ? AND status = ? */
+	Optional<Branch> findBySlugAndStatus(String slug, BranchStatus status);
 
 	/** SELECT EXISTS(... WHERE slug = ?) */
 	boolean existsBySlug(String slug);

@@ -3,6 +3,7 @@ package co.gymplatform.gymmanagement.api;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,6 +29,12 @@ public class BranchController {
 		return branchQueryService.listActiveBranches().stream()
 				.map(BranchResponse::from)
 				.toList();
+	}
+
+	/** GET /api/v1/branches/{slug} -> una sede activa, o 404 en formato Problem Details. */
+	@GetMapping("/{slug}")
+	public BranchResponse getActiveBranch(@PathVariable String slug) {
+		return BranchResponse.from(branchQueryService.getActiveBranchBySlug(slug));
 	}
 
 }
