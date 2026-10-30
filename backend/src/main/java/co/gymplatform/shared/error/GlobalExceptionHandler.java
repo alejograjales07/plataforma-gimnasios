@@ -1,0 +1,46 @@
+package co.gymplatform.shared.error;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Convierte TODOS los errores de la API al formato Problem Details (RFC 9457).
+ *
+ * - Errores propios del framework (ruta inexistente, metodo no permitido,
+ *   JSON mal formado...): los maneja la clase padre ResponseEntityExceptionHandler.
+ * - Errores de negocio (ApiException): se traducen con su codigo propio.
+ * - Cualquier otro error: 500 generico. El detalle real solo va al log,
+ *   NUNCA a la respuesta (no se revelan trazas ni mensajes internos).
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+	static final String CODE_PROPERTY = "code";
+
+	@ExceptionHandler(ApiException.class)
+	ResponseEntity<ProblemDetail> handleApiException(ApiException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+		problem.setTitle(ex.getTitle());
+		problem.setProperty(CODE_PROPERTY, ex.getCode());
+		return ResponseEntity.status(ex.getStatus()).body(problem);
+	}
+
+	@ExceptionHandler(Exception.class)
+	ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
+		log.error("Error no controlado", ex);
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+				"Ocurrio un error inesperado. Intenta de nuevo mas tarde.");
+		problem.setTitle("Error interno");
+		problem.setProperty(CODE_PROPERTY, "INTERNAL_ERROR");
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
+	}
+
+}

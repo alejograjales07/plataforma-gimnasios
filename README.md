@@ -19,7 +19,8 @@ con autorización formal y controles de protección de datos).
 | 2 | Arquitectura y diseño técnico | Completada |
 | 3 | Base de datos local y migraciones | Completada |
 | 4 | Backend mínimo | Completada |
-| 5 | Modelo de dominio y persistencia | En curso |
+| 5 | Modelo de dominio y persistencia (sedes) | Completada |
+| 6 | Autenticación y autorización | Pendiente |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -97,6 +98,17 @@ Requisitos: PostgreSQL 18 en ejecución y la base creada con
 
 El puerto por defecto del perfil local es **8081** (el 8080 está ocupado en el
 equipo de desarrollo). Se cambia con `SERVER_PORT` en el `.env`.
+
+### Endpoints disponibles
+
+| Método y ruta | Descripción | Acceso |
+|---|---|---|
+| `GET /actuator/health` | Estado del backend y de la base de datos | Público |
+| `GET /api/v1/branches` | Sedes activas, ordenadas por nombre | Público |
+| `GET /api/v1/branches/{slug}` | Una sede activa; `404` en formato Problem Details si no existe | Público |
+
+Todos los errores siguen el formato **Problem Details (RFC 9457)** con un campo
+`code` estable (ver Diseño 05).
 
 ### Pruebas del backend
 
