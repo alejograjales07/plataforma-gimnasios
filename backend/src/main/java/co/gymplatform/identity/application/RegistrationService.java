@@ -1,0 +1,137 @@
+package co.gymplatform.identity.application;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.Locale;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
+import co.gymplatform.gymmanagement.application.RoleAssignmentService;
+import co.gymplatform.identity.domain.DataPolicyAcceptance;
+import co.gymplatform.identity.domain.Profile;
+import co.gymplatform.identity.domain.User;
+import co.gymplatform.identity.domain.UserPrivateData;
+import co.gymplatform.identity.infrastructure.DataPolicyAcceptanceRepository;
+import co.gymplatform.identity.infrastructure.ProfileRepository;
+import co.gymplatform.identity.infrastructure.UserPrivateDataRepository;
+import co.gymplatform.identity.infrastructure.UserRepository;
+import co.gymplatform.shared.audit.AuditLogService;
+import co.gymplatform.shared.error.BusinessRuleException;
+import co.gymplatform.shared.error.ConflictException;
+
+/**
+ * Registro de cuentas (Diseno 01 y 04).
+ *
+ * Privacidad: si el correo o el documento ya existen, la respuesta es la
+ * MISMA que en un registro exitoso, para que nadie pueda averiguar quien
+ * tiene cuenta. La unica excepcion es el alias, que es publico.
+ */
+@Service
+public class RegistrationService {
+
+	private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
+	private static final int ADULT_AGE = 18;
+
+	private final UserRepository userRepository;
+	private final UserPrivateDataRepository privateDataRepository;
+	private final ProfileRepository profileRepository;
+	private final DataPolicyAcceptanceRepository policyAcceptanceRepository;
+	private final RoleAssignmentService roleAssignmentService;
+	private final GymSettingsQueryService gymSettingsQueryService;
+	private final AuditLogService auditLogService;
+	private final PasswordPolicy passwordPolicy;
+	private final PasswordEncoder passwordEncoder;
+	private final IdentityProperties properties;
+	private final Clock clock;
+
+	public RegistrationService(UserRepository userRepository, UserPrivateDataRepository privateDataRepository,
+			ProfileRepository profileRepository, DataPolicyAcceptanceRepository policyAcceptanceRepository,
+			RoleAssignmentService roleAssignmentService, GymSettingsQueryService gymSettingsQueryService,
+			AuditLogService auditLogService, PasswordPolicy passwordPolicy, PasswordEncoder passwordEncoder,
+			IdentityProperties properties, Clock clock) {
+		this.userRepository = userRepository;
+		this.privateDataRepository = privateDataRepository;
+		this.profileRepository = profileRepository;
+		this.policyAcceptanceRepository = policyAcceptanceRepository;
+		this.roleAssignmentService = roleAssignmentService;
+		this.gymSettingsQueryService = gymSettingsQueryService;
+		this.auditLogService = auditLogService;
+		this.passwordPolicy = passwordPolicy;
+		this.passwordEncoder = passwordEncoder;
+		this.properties = properties;
+		this.clock = clock;
+	}
+
+	@Transactional
+	public void register(RegistrationCommand command) {
+		String email = command.email().strip().toLowerCase(Locale.ROOT);
+		String alias = command.alias().strip().toLowerCase(Locale.ROOT);
+		String documentNumber = command.documentNumber().strip().toUpperCase(Locale.ROOT);
+
+		requireCurrentPolicyVersion(command.acceptedPolicyVersion());
+		requireAdult(command.birthDate());
+		requireAllowedAlias(alias);
+		passwordPolicy.validate(command.password(), email, alias);
+
+		// El hash se calcula SIEMPRE, antes de buscar duplicados, para que el
+		// tiempo de respuesta no revele si el correo ya existia.
+		String passwordHash = passwordEncoder.encode(command.password());
+
+		if (profileRepository.existsByAlias(alias)) {
+			throw new ConflictException("ALIAS_TAKEN", "Alias no disponible",
+					"Ese alias ya está en uso. Elige otro.");
+		}
+		boolean emailTaken = userRepository.existsByEmail(email);
+		boolean documentTaken = privateDataRepository.existsByDocumentTypeAndDocumentNumber(
+				command.documentType(), documentNumber);
+		if (emailTaken || documentTaken) {
+			// Respuesta neutra. El aviso por correo al titular se implementa en la Tarea 6.4.
+			log.info("Intento de registro con correo o documento ya existentes (respuesta neutra)");
+			auditLogService.record(null, "REGISTRATION_DUPLICATE_ATTEMPT", "user", null);
+			return;
+		}
+
+		User user = userRepository.save(new User(email, passwordHash));
+		privateDataRepository.save(new UserPrivateData(user.getId(), command.firstNames().strip(),
+				command.lastNames().strip(), command.documentType(), documentNumber, command.birthDate(),
+				blankToNull(command.phone())));
+		profileRepository.save(new Profile(user.getId(), alias));
+		policyAcceptanceRepository.save(
+				new DataPolicyAcceptance(user.getId(), command.acceptedPolicyVersion(), clock.instant()));
+		roleAssignmentService.grantMemberRole(user.getId());
+		auditLogService.record(user.getId(), "USER_REGISTERED", "user", user.getId());
+	}
+
+	private void requireCurrentPolicyVersion(String acceptedVersion) {
+		if (!properties.dataPolicyVersion().equals(acceptedVersion)) {
+			throw new BusinessRuleException("POLICY_VERSION_OUTDATED", "Política de datos desactualizada",
+					"Debes aceptar la versión vigente de la política de tratamiento de datos.");
+		}
+	}
+
+	private void requireAdult(LocalDate birthDate) {
+		LocalDate today = LocalDate.now(clock.withZone(gymSettingsQueryService.gymZone()));
+		if (birthDate.isAfter(today) || Period.between(birthDate, today).getYears() < ADULT_AGE) {
+			throw new BusinessRuleException("UNDERAGE", "Registro no permitido",
+					"Debes ser mayor de edad para registrarte en la aplicación.");
+		}
+	}
+
+	private void requireAllowedAlias(String alias) {
+		if (properties.reservedAliases().contains(alias)) {
+			throw new BusinessRuleException("ALIAS_NOT_ALLOWED", "Alias no permitido",
+					"Ese alias está reservado. Elige otro.");
+		}
+	}
+
+	private static String blankToNull(String value) {
+		return (value == null || value.isBlank()) ? null : value.strip();
+	}
+
+}

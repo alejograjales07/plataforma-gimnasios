@@ -27,3 +27,32 @@ management:
       exposure:
         # Solo se expone el endpoint de salud.
         include: health
+
+# =====================================================================
+# Configuracion propia de la plataforma
+# =====================================================================
+gym:
+  # Zona horaria por defecto si la instalacion aun no tiene gym_settings.
+  default-timezone: America/Bogota
+  identity:
+    # Version vigente de la politica de tratamiento de datos (Ley 1581).
+    data-policy-version: "2026-10"
+    # Consultar Pwned Passwords al registrar o cambiar contrasenas.
+    breached-password-check: true
+    # Alias que nadie puede registrar.
+    reserved-aliases:
+      - admin
+      - administrador
+      - administracion
+      - soporte
+      - support
+      - oficial
+      - official
+      - root
+      - sistema
+      - system
+      - moderador
+      - staff
+      - gym
+      - gimnasio
+
