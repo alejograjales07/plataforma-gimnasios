@@ -20,7 +20,8 @@ con autorización formal y controles de protección de datos).
 | 3 | Base de datos local y migraciones | Completada |
 | 4 | Backend mínimo | Completada |
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
-| 6 | Autenticación y autorización | Pendiente |
+| 6 | Autenticación y autorización | Completada |
+| 7 | Membresías | Pendiente |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -49,8 +50,11 @@ GYM/
 │   ├── mobile/       App Expo / React Native (pendiente, Etapa 12)
 │   └── web/          Next.js: web de usuarios + panel /admin (pendiente, Etapa 13)
 └── docs/
+    ├── clientes/     Información de clientes (Imperial Gym)
     ├── decisiones/   Registro de decisiones técnicas (ADR)
-    └── requisitos/   Requisitos funcionales detallados
+    ├── diseno/       Diseños técnicos por módulo
+    ├── requisitos/   Requisitos funcionales detallados
+    └── seguridad/    Revisiones de seguridad por etapa
 ```
 
 ## Tecnologías y versiones del entorno de desarrollo
@@ -99,16 +103,66 @@ Requisitos: PostgreSQL 18 en ejecución y la base creada con
 El puerto por defecto del perfil local es **8081** (el 8080 está ocupado en el
 equipo de desarrollo). Se cambia con `SERVER_PORT` en el `.env`.
 
+> Sin `"-Dspring-boot.run.profiles=local"` el backend no lee el `.env` y falla con
+> *Failed to configure a DataSource*. El `.env` debe incluir `JWT_SECRET`
+> (la línea para generarlo está en `.env.example`).
+
+### Correos en desarrollo (Mailpit)
+
+Los correos de verificación y recuperación no salen a Internet: los recibe
+Mailpit, un servidor de correo local (requiere Docker Desktop):
+
+```powershell
+cd infra/local
+docker compose up -d
+```
+
+Bandeja de entrada: <http://localhost:8025>. Si Mailpit está apagado, el backend
+sigue funcionando y solo registra que el correo no se pudo enviar.
+
+### Primer administrador del gimnasio
+
+El rol `GYM_ADMIN` no se puede obtener desde la API. En la instalación, con una
+cuenta ya registrada y con el correo verificado, se ejecuta una sola vez:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--gym.bootstrap.grant-gym-admin=correo-de-la-cuenta@ejemplo.com"
+```
+
+Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
+
 ### Endpoints disponibles
 
 | Método y ruta | Descripción | Acceso |
 |---|---|---|
 | `GET /actuator/health` | Estado del backend y de la base de datos | Público |
 | `GET /api/v1/branches` | Sedes activas, ordenadas por nombre | Público |
-| `GET /api/v1/branches/{slug}` | Una sede activa; `404` en formato Problem Details si no existe | Público |
+| `GET /api/v1/branches/{slug}` | Una sede activa; `404` si no existe | Público |
+| `POST /api/v1/auth/register` | Registro; siempre `202` (respuesta neutra) | Público |
+| `POST /api/v1/auth/verify-email` | Verifica el correo con el código recibido | Público |
+| `POST /api/v1/auth/resend-verification` | Reenvía el correo de verificación; siempre `202` | Público |
+| `POST /api/v1/auth/login` | Inicio de sesión: token de acceso (15 min) y de renovación (30 días) | Público |
+| `POST /api/v1/auth/refresh` | Renueva la sesión (rota el token de renovación) | Público |
+| `POST /api/v1/auth/password/forgot` | Solicita recuperar la contraseña; siempre `202` | Público |
+| `POST /api/v1/auth/password/reset` | Nueva contraseña con el código recibido; cierra todas las sesiones | Público |
+| `POST /api/v1/auth/logout` | Cierra la sesión actual | Con sesión |
+| `GET /api/v1/me` | Mi cuenta, roles y permisos | Con sesión |
+| `POST /api/v1/me/password` | Cambiar mi contraseña; cierra las demás sesiones | Con sesión |
+| `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
+| `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
+| `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
+| `GET /api/v1/admin/branches` | Todas las sedes, incluidas las inactivas | Permiso `branches.manage` |
+| `POST /api/v1/admin/branches` | Crear una sede | Permiso `branches.manage` |
+| `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede | Permiso `branches.manage` |
+| `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede | Permiso `branches.manage` |
+
+"Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
 Todos los errores siguen el formato **Problem Details (RFC 9457)** con un campo
-`code` estable (ver Diseño 05).
+`code` estable (ver Diseño 05). Los endpoints públicos de autenticación tienen
+límite de solicitudes por IP (`429` con `Retry-After`); ver la
+[revisión de seguridad de la Etapa 6](docs/seguridad/revision-etapa-6.md).
 
 ### Pruebas del backend
 
@@ -148,3 +202,4 @@ exigencia de tarjeta, uso comercial).
 - [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
+- [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
