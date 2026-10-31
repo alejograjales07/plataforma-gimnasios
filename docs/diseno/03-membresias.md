@@ -239,3 +239,17 @@ Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.
 
 Migraciones: V6 (planes y `grace_days`), V7 (vinculación), V8 (membresías).
 
+### 13.3 Venta en recepción (Tarea 7.5)
+- Solo se vende a cuentas **vinculadas** (`VERIFIED`) y nunca a la propia cuenta.
+- El precio es siempre el del plan (sin descuentos manuales por ahora).
+- `HOME_BRANCH` sin sede indicada → la sede del cliente es la sede de venta.
+- **Cargar una membresía que el cliente ya tenía** (al pasar del sistema actual a
+  la app): se envía `startDate` (entre un año atrás y un mes adelante) y, en
+  ticketeras, `visitsUsed`. Exige además `memberships.manual_adjust` y la
+  auditoría lo marca con `"manual": true`.
+- **Anular** exige motivo y `memberships.manual_adjust` en la sede de venta. Las
+  membresías posteriores **no** se corren automáticamente; si hace falta, se
+  anulan y se registran de nuevo.
+- La corrección de fechas de una membresía ya registrada queda para cuando el
+  gimnasio la necesite (por ahora: anular y volver a registrar).
+

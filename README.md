@@ -167,6 +167,9 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/admin/plans/{id}/deactivate` · `/activate` | Ocultar o mostrar un plan en el catálogo | Permiso `plans.manage` |
 | `POST /api/v1/staff/members/lookup` | Recepción busca una cuenta por correo o alias **exactos** (`branchId`, `query`) | Permiso `members.link` en la sede |
 | `POST /api/v1/staff/members/{userId}/verification` | Vincular (con el documento físico) o rechazar (con motivo) | Permiso `members.link` en la sede |
+| `POST /api/v1/staff/memberships` | Registrar una membresía pagada (empieza hoy o al día siguiente del vencimiento vigente) | Permiso `memberships.register` en la sede |
+| `POST /api/v1/staff/memberships/{id}/cancel` | Anular una membresía con motivo (no se borra) | Permiso `memberships.manual_adjust` en la sede de venta |
+| `GET /api/v1/staff/members/{userId}/memberships?branchId=` | Historial de membresías de un cliente | Permiso `memberships.register` en la sede |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
