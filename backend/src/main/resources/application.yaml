@@ -6,6 +6,12 @@
 spring:
   application:
     name: gym-platform
+  flyway:
+    placeholders:
+      # Usuario de la aplicacion; algunas migraciones le retiran permisos
+      # (por ejemplo, modificar la auditoria). Si el rol no existe
+      # (como en las pruebas con Testcontainers), la migracion lo omite.
+      "[app_user]": ${DB_APP_USER:gym_app}
   jpa:
     # Evita consultas a la base de datos fuera de los servicios
     # (y elimina la advertencia de Spring Boot al arrancar).

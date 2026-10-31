@@ -132,7 +132,7 @@ public class Branch {
 		String value = requireText(slug, "slug");
 		if (!SLUG_FORMAT.matcher(value).matches()) {
 			throw new IllegalArgumentException(
-					"El slug solo admite minusculas, numeros y guiones simples (ej.: sede-centro)");
+					"El slug solo admite minúsculas, números y guiones simples (ej.: sede-centro)");
 		}
 		return value;
 	}

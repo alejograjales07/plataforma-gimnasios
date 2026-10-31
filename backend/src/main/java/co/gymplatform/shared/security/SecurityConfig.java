@@ -42,10 +42,10 @@ public class SecurityConfig {
 			.exceptionHandling(errors -> errors
 				.authenticationEntryPoint((request, response, ex) -> writer.write(request, response,
 						HttpStatus.UNAUTHORIZED, "No autenticado",
-						"Debes iniciar sesion para acceder a este recurso.", ErrorCodes.UNAUTHENTICATED))
+						"Debes iniciar sesión para acceder a este recurso.", ErrorCodes.UNAUTHENTICATED))
 				.accessDeniedHandler((request, response, ex) -> writer.write(request, response,
 						HttpStatus.FORBIDDEN, "Acceso denegado",
-						"No tienes permiso para realizar esta accion.", ErrorCodes.FORBIDDEN)));
+						"No tienes permiso para realizar esta acción.", ErrorCodes.FORBIDDEN)));
 		return http.build();
 	}
 

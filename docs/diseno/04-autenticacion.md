@@ -55,6 +55,10 @@ Así, revocar una sesión o un rol tiene efecto prácticamente inmediato.
 - Cada uso entrega un **nuevo** token de renovación e invalida el anterior.
 - Todos los tokens de una misma sesión comparten una **familia**. Si se presenta
   un token ya usado (posible robo), se **revoca toda la familia**.
+- *Refinamiento (2026-10-30, V4):* cada token de renovación es una fila de
+  `user_sessions`. Al rotar, la fila anterior se revoca con motivo `ROTATED` y se
+  crea una nueva de la misma familia. Conservar las filas rotadas es lo que
+  permite **detectar la reutilización** de un token viejo.
 
 ### 3.3 Almacenamiento en los clientes
 
@@ -127,7 +131,7 @@ para una sola instancia del backend.
 | `last_used_at` | `timestamptz` | Obligatorio |
 | `expires_at` | `timestamptz` | Obligatorio |
 | `revoked_at` | `timestamptz` | Nulo mientras esté vigente |
-| `revoked_reason` | `varchar(30)` | `LOGOUT` / `LOGOUT_ALL` / `PASSWORD_CHANGED` / `TOKEN_REUSE` / `ACCOUNT_DISABLED` |
+| `revoked_reason` | `varchar(30)` | `LOGOUT` / `LOGOUT_ALL` / `PASSWORD_CHANGED` / `TOKEN_REUSE` / `ACCOUNT_DISABLED` / `ROTATED` |
 
 ### 8.2 `one_time_tokens`
 
