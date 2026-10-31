@@ -150,6 +150,7 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/auth/logout` | Cierra la sesión actual | Con sesión |
 | `GET /api/v1/me` | Mi cuenta, roles y permisos | Con sesión |
 | `POST /api/v1/me/password` | Cambiar mi contraseña; cierra las demás sesiones | Con sesión |
+| `GET /api/v1/me/verification` | Estado de vinculación de mi cuenta (`PENDING`, `VERIFIED`, `REJECTED`) | Con sesión |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
@@ -164,6 +165,8 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/admin/plans` | Crear un plan (código y tipo no cambian después) | Permiso `plans.manage` |
 | `PUT /api/v1/admin/plans/{id}` | Cambiar condiciones y precio (no afecta membresías ya vendidas) | Permiso `plans.manage` |
 | `POST /api/v1/admin/plans/{id}/deactivate` · `/activate` | Ocultar o mostrar un plan en el catálogo | Permiso `plans.manage` |
+| `POST /api/v1/staff/members/lookup` | Recepción busca una cuenta por correo o alias **exactos** (`branchId`, `query`) | Permiso `members.link` en la sede |
+| `POST /api/v1/staff/members/{userId}/verification` | Vincular (con el documento físico) o rechazar (con motivo) | Permiso `members.link` en la sede |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 

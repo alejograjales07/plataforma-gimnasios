@@ -230,6 +230,8 @@ Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.
 | `suspended_at`, `suspension_reason` y estado `SUSPENDED` | Aplazados | Falta la regla de congelamiento (pregunta 6) |
 | `member_verifications.status` con `PENDING` | Solo `VERIFIED` / `REJECTED`; **sin fila = pendiente** | Evita crear filas para cada cuenta nueva |
 | `verified_by`, `verified_at`, `verification_branch_id` | `reviewed_by`, `reviewed_at`, `review_branch_id` (obligatorios) | También registran los rechazos |
+| Recepción "verifica el documento físico" viendo los datos guardados | Recepción **digita** el tipo y número del documento físico y el servidor solo responde si coincide; la búsqueda muestra nombres y los 3 últimos caracteres del documento, nunca el número completo | La búsqueda no sirve para extraer cédulas; cada búsqueda queda auditada (`MEMBER_LOOKUP`) |
+| Búsqueda por "alias, correo o QR" | Correo o alias **exactos**, por `POST` (el correo no queda en la URL). QR más adelante | Sin búsquedas parciales ni listados de clientes |
 | — | `memberships.sold_at_branch_id` | Saber en qué sede se vendió (autorización por sede) |
 | — | `memberships.cancelled_by` | Saber quién anuló |
 | Superposición validada solo en el servicio | Además, restricción de exclusión `m_no_overlap` (extensión `btree_gist`) | Defensa en profundidad |

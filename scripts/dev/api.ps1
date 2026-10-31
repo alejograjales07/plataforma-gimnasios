@@ -1,0 +1,50 @@
+# =====================================================================
+# Ayudas para probar la API local desde PowerShell (Windows PowerShell 5.1).
+# Solo para desarrollo. NO contiene contrasenas ni tokens.
+#
+# Uso (en cada ventana nueva de PowerShell):
+#   . C:\GYM\scripts\dev\api.ps1           <- el punto inicial es importante
+#   Entrar demo3@ejemplo.com               <- pide la contrasena sin mostrarla
+#   Llamar Get  /api/v1/me
+#   Llamar Post /api/v1/admin/plans @{ code="X"; ... }
+#
+# El token de acceso dura 15 minutos: si aparece HTTP 401, vuelve a Entrar.
+# =====================================================================
+
+$global:ApiBase = "http://localhost:8081"
+
+function Entrar([string]$email) {
+  $secreta = Read-Host "Contrasena de $email" -AsSecureString
+  $plano = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secreta))
+  $cuerpo = [Text.Encoding]::UTF8.GetBytes((@{ email = $email; password = $plano } | ConvertTo-Json))
+  $plano = $null
+  try {
+    $r = Invoke-RestMethod -Method Post -Uri "$global:ApiBase/api/v1/auth/login" -ContentType "application/json; charset=utf-8" -Body $cuerpo
+    $global:h = @{ Authorization = "Bearer $($r.accessToken)" }
+    "Sesion iniciada como $email (valida 15 minutos)."
+  } catch {
+    "No se pudo iniciar sesion: HTTP " + $_.Exception.Response.StatusCode.value__
+  }
+}
+
+# Devuelve "OK -> {json}" o "HTTP <codigo> -> {error}". Con -Objeto devuelve
+# el resultado como objeto de PowerShell (para guardarlo en una variable).
+function Llamar([string]$metodo, [string]$ruta, $datos, [switch]$Objeto) {
+  $cuerpo = $null
+  if ($datos) { $cuerpo = [Text.Encoding]::UTF8.GetBytes(($datos | ConvertTo-Json -Depth 5)) }
+  try {
+    $r = Invoke-RestMethod -Method $metodo -Uri "$global:ApiBase$ruta" -Headers $global:h -ContentType "application/json; charset=utf-8" -Body $cuerpo
+    if ($Objeto) { return $r }
+    "OK -> " + ($r | ConvertTo-Json -Compress -Depth 5)
+  } catch {
+    $err = $_
+    $texto = $err.ErrorDetails.Message
+    if (-not $texto) {
+      try { $texto = (New-Object IO.StreamReader($err.Exception.Response.GetResponseStream())).ReadToEnd() } catch { }
+    }
+    "HTTP " + $err.Exception.Response.StatusCode.value__ + " -> " + $texto
+  }
+}
+
+"Funciones listas: Entrar <correo>, Llamar <Metodo> <ruta> [datos] [-Objeto]"

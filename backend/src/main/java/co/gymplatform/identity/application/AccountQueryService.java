@@ -44,6 +44,13 @@ public class AccountQueryService {
 						user.getStatus() == UserStatus.ACTIVE));
 	}
 
+	@Transactional(readOnly = true)
+	public Optional<AccountSummary> findById(UUID userId) {
+		return userRepository.findById(userId).map(user -> new AccountSummary(user.getId(),
+				profileRepository.findById(user.getId()).map(Profile::getAlias).orElse(null),
+				user.getStatus() == UserStatus.ACTIVE));
+	}
+
 	/** Alias publicos de varias cuentas (las que no tengan perfil no aparecen). */
 	@Transactional(readOnly = true)
 	public Map<UUID, String> aliasesOf(Collection<UUID> userIds) {

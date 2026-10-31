@@ -1,0 +1,101 @@
+package co.gymplatform.identity.application;
+
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import co.gymplatform.identity.domain.DocumentType;
+import co.gymplatform.identity.domain.Profile;
+import co.gymplatform.identity.domain.User;
+import co.gymplatform.identity.domain.UserPrivateData;
+import co.gymplatform.identity.domain.UserStatus;
+import co.gymplatform.identity.infrastructure.ProfileRepository;
+import co.gymplatform.identity.infrastructure.UserPrivateDataRepository;
+import co.gymplatform.identity.infrastructure.UserRepository;
+
+/**
+ * Servicio PUBLICO para la vinculacion presencial (Diseno 03, seccion 8).
+ *
+ * Privacidad por diseno:
+ * - Solo busca por correo o alias EXACTOS: no hay busquedas parciales ni listados.
+ * - Nunca devuelve el numero de documento guardado. Recepcion digita el
+ *   numero que ve en el documento FISICO y el servidor solo responde si
+ *   coincide. Asi la busqueda no sirve para extraer cedulas.
+ * - Los permisos y la auditoria los aplica quien llama (modulo memberships).
+ */
+@Service
+public class MemberIdentityService {
+
+	private final UserRepository userRepository;
+	private final ProfileRepository profileRepository;
+	private final UserPrivateDataRepository privateDataRepository;
+
+	public MemberIdentityService(UserRepository userRepository, ProfileRepository profileRepository,
+			UserPrivateDataRepository privateDataRepository) {
+		this.userRepository = userRepository;
+		this.profileRepository = profileRepository;
+		this.privateDataRepository = privateDataRepository;
+	}
+
+	/** Un correo (si contiene "@") o un alias, exactos y sin distinguir mayusculas. */
+	@Transactional(readOnly = true)
+	public Optional<MemberCandidate> findCandidate(String emailOrAlias) {
+		if (emailOrAlias == null || emailOrAlias.isBlank()) {
+			return Optional.empty();
+		}
+		String value = emailOrAlias.strip().toLowerCase(Locale.ROOT);
+		Optional<UUID> userId = value.contains("@")
+				? userRepository.findByEmail(value).map(User::getId)
+				: profileRepository.findByAlias(value).map(Profile::getUserId);
+		return userId.flatMap(this::candidateOf);
+	}
+
+	/**
+	 * ¿El documento fisico coincide con el registrado? Se ignoran puntos,
+	 * espacios y guiones ("1.094.123.456" = "1094123456").
+	 */
+	@Transactional(readOnly = true)
+	public boolean documentMatches(UUID userId, DocumentType type, String number) {
+		if (type == null || number == null) {
+			return false;
+		}
+		String typed = normalizeDocument(number);
+		return privateDataRepository.findById(userId)
+				.filter(data -> data.getDocumentType() == type)
+				.map(data -> MessageDigest.isEqual(typed.getBytes(StandardCharsets.UTF_8),
+						data.getDocumentNumber().getBytes(StandardCharsets.UTF_8)))
+				.orElse(false);
+	}
+
+	static String normalizeDocument(String number) {
+		return number.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+	}
+
+	private Optional<MemberCandidate> candidateOf(UUID userId) {
+		User user = userRepository.findById(userId).orElse(null);
+		UserPrivateData data = privateDataRepository.findById(userId).orElse(null);
+		if (user == null || data == null) {
+			return Optional.empty();
+		}
+		String alias = profileRepository.findById(userId).map(Profile::getAlias).orElse(null);
+		String number = data.getDocumentNumber();
+		String lastDigits = number.length() <= 3 ? number : number.substring(number.length() - 3);
+		return Optional.of(new MemberCandidate(userId, alias, user.getStatus() == UserStatus.ACTIVE,
+				data.getFirstNames(), data.getLastNames(), data.getDocumentType(), lastDigits));
+	}
+
+	/**
+	 * Lo minimo para que recepcion confirme que habla con la persona correcta:
+	 * nombres (para comparar con el documento fisico), tipo de documento y
+	 * sus 3 ultimos caracteres. Nunca el numero completo.
+	 */
+	public record MemberCandidate(UUID userId, String alias, boolean accountActive, String firstNames,
+			String lastNames, DocumentType documentType, String documentLastDigits) {
+	}
+
+}
