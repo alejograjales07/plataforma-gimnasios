@@ -10,10 +10,13 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
 import co.gymplatform.shared.error.ErrorCodes;
+import co.gymplatform.shared.ratelimit.RateLimitFilter;
+import co.gymplatform.shared.ratelimit.RateLimiter;
 
 /**
  * Configuracion de seguridad (Etapa 6).
@@ -26,7 +29,7 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailsResponseWriter writer,
-			Converter<Jwt, AbstractAuthenticationToken> jwtToUserConverter) throws Exception {
+			Converter<Jwt, AbstractAuthenticationToken> jwtToUserConverter, RateLimiter rateLimiter) throws Exception {
 		AuthenticationEntryPoint unauthenticated = (request, response, ex) -> writer.write(request, response,
 				HttpStatus.UNAUTHORIZED, "No autenticado",
 				"Debes iniciar sesión para acceder a este recurso.", ErrorCodes.UNAUTHENTICATED);
@@ -47,6 +50,8 @@ public class SecurityConfig {
 						"/api/v1/auth/resend-verification", "/api/v1/auth/login", "/api/v1/auth/refresh",
 						"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
 				.anyRequest().authenticated())
+			// Limite de solicitudes en los endpoints publicos sensibles (antes de autenticar).
+			.addFilterBefore(new RateLimitFilter(rateLimiter, writer), BearerTokenAuthenticationFilter.class)
 			// Tokens de acceso JWT: "Authorization: Bearer <token>".
 			.oauth2ResourceServer(oauth2 -> oauth2
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtToUserConverter))

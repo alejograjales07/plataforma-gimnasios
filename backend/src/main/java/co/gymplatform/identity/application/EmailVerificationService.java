@@ -1,6 +1,7 @@
 package co.gymplatform.identity.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import co.gymplatform.identity.infrastructure.OneTimeTokenRepository;
 import co.gymplatform.identity.infrastructure.UserRepository;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
+import co.gymplatform.shared.ratelimit.RateLimiter;
 
 /**
  * Verificacion de correo (Diseno 04, seccion 4).
@@ -30,16 +32,18 @@ public class EmailVerificationService {
 	private final AuditLogService auditLogService;
 	private final ApplicationEventPublisher events;
 	private final IdentityProperties properties;
+	private final RateLimiter rateLimiter;
 	private final Clock clock;
 
 	public EmailVerificationService(OneTimeTokenRepository tokenRepository, UserRepository userRepository,
 			AuditLogService auditLogService, ApplicationEventPublisher events, IdentityProperties properties,
-			Clock clock) {
+			RateLimiter rateLimiter, Clock clock) {
 		this.tokenRepository = tokenRepository;
 		this.userRepository = userRepository;
 		this.auditLogService = auditLogService;
 		this.events = events;
 		this.properties = properties;
+		this.rateLimiter = rateLimiter;
 		this.clock = clock;
 	}
 
@@ -75,6 +79,10 @@ public class EmailVerificationService {
 	@Transactional
 	public void resend(String email) {
 		String normalized = email.strip().toLowerCase(Locale.ROOT);
+		// Maximo 3 reenvios por hora a una misma direccion (respuesta neutra igualmente).
+		if (rateLimiter.tryAcquire("resend-email|" + normalized, 3, Duration.ofHours(1)).isPresent()) {
+			return;
+		}
 		userRepository.findByEmail(normalized)
 				.filter(User::isPendingVerification)
 				.ifPresent(user -> issueAndSend(user.getId(), user.getEmail()));

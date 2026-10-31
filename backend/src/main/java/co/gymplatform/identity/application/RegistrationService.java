@@ -1,6 +1,7 @@
 package co.gymplatform.identity.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Locale;
@@ -26,6 +27,7 @@ import co.gymplatform.identity.infrastructure.UserRepository;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
+import co.gymplatform.shared.ratelimit.RateLimiter;
 
 /**
  * Registro de cuentas (Diseno 01 y 04).
@@ -52,6 +54,7 @@ public class RegistrationService {
 	private final IdentityProperties properties;
 	private final EmailVerificationService emailVerificationService;
 	private final ApplicationEventPublisher events;
+	private final RateLimiter rateLimiter;
 	private final Clock clock;
 
 	public RegistrationService(UserRepository userRepository, UserPrivateDataRepository privateDataRepository,
@@ -59,7 +62,7 @@ public class RegistrationService {
 			RoleAssignmentService roleAssignmentService, GymSettingsQueryService gymSettingsQueryService,
 			AuditLogService auditLogService, PasswordPolicy passwordPolicy, PasswordEncoder passwordEncoder,
 			IdentityProperties properties, EmailVerificationService emailVerificationService,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, RateLimiter rateLimiter, Clock clock) {
 		this.userRepository = userRepository;
 		this.privateDataRepository = privateDataRepository;
 		this.profileRepository = profileRepository;
@@ -72,6 +75,7 @@ public class RegistrationService {
 		this.properties = properties;
 		this.emailVerificationService = emailVerificationService;
 		this.events = events;
+		this.rateLimiter = rateLimiter;
 		this.clock = clock;
 	}
 
@@ -104,7 +108,11 @@ public class RegistrationService {
 		if (existingAccount.isPresent()) {
 			log.info("Intento de registro con correo o documento ya existentes (respuesta neutra)");
 			auditLogService.record(null, "REGISTRATION_DUPLICATE_ATTEMPT", "user", existingAccount.get().getId());
-			events.publishEvent(new RegistrationAttemptNotice(existingAccount.get().getEmail()));
+			String ownerEmail = existingAccount.get().getEmail();
+			// Maximo 3 avisos por hora al mismo titular, para que no se use para inundar su correo.
+			if (rateLimiter.tryAcquire("duplicate-notice|" + ownerEmail, 3, Duration.ofHours(1)).isEmpty()) {
+				events.publishEvent(new RegistrationAttemptNotice(ownerEmail));
+			}
 			return;
 		}
 

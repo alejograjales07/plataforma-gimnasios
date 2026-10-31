@@ -1,6 +1,7 @@
 package co.gymplatform.identity.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import co.gymplatform.identity.infrastructure.UserRepository;
 import co.gymplatform.identity.infrastructure.UserSessionRepository;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
+import co.gymplatform.shared.ratelimit.RateLimiter;
 
 /**
  * Recuperacion y cambio de contrasena (Diseno 04, secciones 3.4 y 4).
@@ -43,12 +45,13 @@ public class PasswordService {
 	private final AuditLogService auditLogService;
 	private final ApplicationEventPublisher events;
 	private final IdentityProperties properties;
+	private final RateLimiter rateLimiter;
 	private final Clock clock;
 
 	public PasswordService(UserRepository userRepository, ProfileRepository profileRepository,
 			OneTimeTokenRepository tokenRepository, UserSessionRepository sessionRepository,
 			PasswordPolicy passwordPolicy, PasswordEncoder passwordEncoder, AuditLogService auditLogService,
-			ApplicationEventPublisher events, IdentityProperties properties, Clock clock) {
+			ApplicationEventPublisher events, IdentityProperties properties, RateLimiter rateLimiter, Clock clock) {
 		this.userRepository = userRepository;
 		this.profileRepository = profileRepository;
 		this.tokenRepository = tokenRepository;
@@ -58,6 +61,7 @@ public class PasswordService {
 		this.auditLogService = auditLogService;
 		this.events = events;
 		this.properties = properties;
+		this.rateLimiter = rateLimiter;
 		this.clock = clock;
 	}
 
@@ -65,6 +69,11 @@ public class PasswordService {
 	@Transactional
 	public void requestReset(String email) {
 		String normalized = email.strip().toLowerCase(Locale.ROOT);
+		// Maximo 3 correos de recuperacion por hora a una misma direccion, para que
+		// nadie pueda inundar el buzon de otra persona. La respuesta sigue siendo neutra.
+		if (rateLimiter.tryAcquire("forgot-email|" + normalized, 3, Duration.ofHours(1)).isPresent()) {
+			return;
+		}
 		userRepository.findByEmail(normalized)
 				.filter(user -> user.getStatus() == UserStatus.ACTIVE)
 				.ifPresent(user -> {
