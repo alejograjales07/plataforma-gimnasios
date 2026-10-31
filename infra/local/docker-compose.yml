@@ -1,0 +1,19 @@
+# =====================================================================
+# Herramientas auxiliares de desarrollo LOCAL (no van a produccion).
+#
+# Iniciar:  docker compose -f infra/local/docker-compose.yml up -d
+# Detener:  docker compose -f infra/local/docker-compose.yml down
+#
+# PostgreSQL NO esta aqui: se usa la instalacion nativa (ADR 0001).
+# =====================================================================
+services:
+  mailpit:
+    # Captura los correos que envia el backend y los muestra en una web local.
+    # Version fijada a proposito (no "latest") para que el entorno sea reproducible.
+    image: axllent/mailpit:v1.27
+    container_name: gym-mailpit
+    ports:
+      # Solo accesible desde este computador (127.0.0.1), no desde la red local.
+      - "127.0.0.1:1025:1025"   # SMTP: aqui envia el backend
+      - "127.0.0.1:8025:8025"   # Bandeja web: http://localhost:8025
+    restart: "no"

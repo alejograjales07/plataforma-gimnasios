@@ -7,12 +7,14 @@ import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
 import co.gymplatform.gymmanagement.application.RoleAssignmentService;
+import co.gymplatform.identity.application.IdentityEmailEvents.RegistrationAttemptNotice;
 import co.gymplatform.identity.domain.DataPolicyAcceptance;
 import co.gymplatform.identity.domain.Profile;
 import co.gymplatform.identity.domain.User;
@@ -48,13 +50,16 @@ public class RegistrationService {
 	private final PasswordPolicy passwordPolicy;
 	private final PasswordEncoder passwordEncoder;
 	private final IdentityProperties properties;
+	private final EmailVerificationService emailVerificationService;
+	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public RegistrationService(UserRepository userRepository, UserPrivateDataRepository privateDataRepository,
 			ProfileRepository profileRepository, DataPolicyAcceptanceRepository policyAcceptanceRepository,
 			RoleAssignmentService roleAssignmentService, GymSettingsQueryService gymSettingsQueryService,
 			AuditLogService auditLogService, PasswordPolicy passwordPolicy, PasswordEncoder passwordEncoder,
-			IdentityProperties properties, Clock clock) {
+			IdentityProperties properties, EmailVerificationService emailVerificationService,
+			ApplicationEventPublisher events, Clock clock) {
 		this.userRepository = userRepository;
 		this.privateDataRepository = privateDataRepository;
 		this.profileRepository = profileRepository;
@@ -65,6 +70,8 @@ public class RegistrationService {
 		this.passwordPolicy = passwordPolicy;
 		this.passwordEncoder = passwordEncoder;
 		this.properties = properties;
+		this.emailVerificationService = emailVerificationService;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -87,13 +94,17 @@ public class RegistrationService {
 			throw new ConflictException("ALIAS_TAKEN", "Alias no disponible",
 					"Ese alias ya está en uso. Elige otro.");
 		}
-		boolean emailTaken = userRepository.existsByEmail(email);
-		boolean documentTaken = privateDataRepository.existsByDocumentTypeAndDocumentNumber(
-				command.documentType(), documentNumber);
-		if (emailTaken || documentTaken) {
-			// Respuesta neutra. El aviso por correo al titular se implementa en la Tarea 6.4.
+		// Si el correo o el documento ya existen: respuesta neutra y aviso al
+		// TITULAR de la cuenta existente (nunca a quien hizo el intento).
+		var existingByEmail = userRepository.findByEmail(email);
+		var existingByDocument = privateDataRepository
+				.findByDocumentTypeAndDocumentNumber(command.documentType(), documentNumber)
+				.flatMap(data -> userRepository.findById(data.getUserId()));
+		var existingAccount = existingByEmail.or(() -> existingByDocument);
+		if (existingAccount.isPresent()) {
 			log.info("Intento de registro con correo o documento ya existentes (respuesta neutra)");
-			auditLogService.record(null, "REGISTRATION_DUPLICATE_ATTEMPT", "user", null);
+			auditLogService.record(null, "REGISTRATION_DUPLICATE_ATTEMPT", "user", existingAccount.get().getId());
+			events.publishEvent(new RegistrationAttemptNotice(existingAccount.get().getEmail()));
 			return;
 		}
 
@@ -106,6 +117,7 @@ public class RegistrationService {
 				new DataPolicyAcceptance(user.getId(), command.acceptedPolicyVersion(), clock.instant()));
 		roleAssignmentService.grantMemberRole(user.getId());
 		auditLogService.record(user.getId(), "USER_REGISTERED", "user", user.getId());
+		emailVerificationService.issueAndSend(user.getId(), email);
 	}
 
 	private void requireCurrentPolicyVersion(String acceptedVersion) {

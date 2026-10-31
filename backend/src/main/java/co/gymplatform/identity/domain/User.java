@@ -69,6 +69,18 @@ public class User {
 		this.failedLoginAttempts = 0;
 	}
 
+	/** Confirma el correo: la cuenta pendiente pasa a activa. */
+	public void markEmailVerified(Instant now) {
+		if (status == UserStatus.PENDING_VERIFICATION) {
+			this.status = UserStatus.ACTIVE;
+			this.emailVerifiedAt = now;
+		}
+	}
+
+	public boolean isPendingVerification() {
+		return status == UserStatus.PENDING_VERIFICATION;
+	}
+
 	public UUID getId() {
 		return id;
 	}

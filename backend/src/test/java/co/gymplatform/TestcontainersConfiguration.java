@@ -35,4 +35,11 @@ public class TestcontainersConfiguration {
 		return KNOWN_BREACHED_PASSWORD::equals;
 	}
 
+	/** Los correos de las pruebas se guardan en memoria; no se envia nada. */
+	@Bean
+	@Primary
+	RecordingEmailSender recordingEmailSender() {
+		return new RecordingEmailSender();
+	}
+
 }

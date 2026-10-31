@@ -21,7 +21,16 @@ spring:
       # Hibernate solo verifica que las entidades coincidan con las tablas.
       ddl-auto: validate
 
+  mail:
+    # Valores por defecto: Mailpit local. Produccion los reemplaza por variables de entorno.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
 management:
+  health:
+    mail:
+      # El estado de la API no debe depender de que el servidor de correo responda.
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -37,6 +46,10 @@ gym:
   identity:
     # Version vigente de la politica de tratamiento de datos (Ley 1581).
     data-policy-version: "2026-10"
+    # Validez del enlace de verificacion de correo.
+    email-verification-ttl: 24h
+    # Enlace que recibira el usuario. La web (Etapa 13) atendera esta ruta.
+    email-verification-link: http://localhost:3000/verificar-correo?token=
     # Consultar Pwned Passwords al registrar o cambiar contrasenas.
     breached-password-check: true
     # Alias que nadie puede registrar.
@@ -55,4 +68,6 @@ gym:
       - staff
       - gym
       - gimnasio
-
+  mail:
+    # Remitente de los correos de la plataforma.
+    from: no-responder@gymplatform.local
