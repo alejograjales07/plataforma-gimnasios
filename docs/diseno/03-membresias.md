@@ -1,7 +1,8 @@
 # Diseño 03 – Planes, membresías, ingresos y vinculación
 
 - **Fecha:** 2026-10-26
-- **Estado:** Aprobado (borrador técnico; reglas comerciales de Imperial Gym por confirmar)
+- **Estado:** Aprobado. Reglas de fechas confirmadas con el gimnasio el 2026-10-31;
+  ver la sección 13 para lo que cambió al implementarlo.
 - **Módulo:** `memberships`
 - **Decisiones relacionadas:** ADR 0002, Diseño 01, Diseño 02
 - **Referencia de negocio:** `docs/clientes/imperial-gym.md`
@@ -85,8 +86,7 @@ Nunca depende del reloj del teléfono.
 | 5 | `EXPIRED` | Tuvo membresías y ninguna cumple lo anterior |
 | 6 | `NONE` | Vinculado, sin ninguna membresía registrada |
 
-Un ticketera `FIRST_VISIT` sin ingresos se considera `ACTIVE` (lista para usar)
-hasta su primer ingreso, que fija `start_date` y `end_date`.
+~~Una ticketera `FIRST_VISIT`…~~ Descartado: todo plan empieza el día de la compra (sección 13).
 
 Parámetro en configuración del gimnasio: `grace_days` (por defecto 0).
 
@@ -95,9 +95,20 @@ Parámetro en configuración del gimnasio: `grace_days` (por defecto 0).
 1. **Renovación anticipada:** la nueva membresía empieza el día siguiente al
    `end_date` de la vigente (no se pierden días) → estado `SCHEDULED` hasta entonces.
 2. **Renovación tras vencimiento:** empieza el día de la renovación.
-3. **Meses calendario:** `start_date` 15-oct → `end_date` 14-nov. Si el día no
-   existe en el mes final, termina el último día de ese mes.
-   *(Por confirmar con el gimnasio si usan mes calendario o 30 días.)*
+3. **Meses calendario (confirmado):** la membresía vence el día anterior al mismo
+   número de día del mes siguiente; ese día se vuelve a pagar.
+   Si ese número de día no existe en el mes final, vence el último día de ese mes
+   y se paga el día 1 del mes siguiente.
+
+   | Compra | Último día con acceso | Próximo pago |
+   |---|---|---|
+   | 13-oct | 12-nov | 13-nov |
+   | 31-oct | 30-nov | 1-dic |
+   | 31-ene | 28-feb (29 en bisiesto) | 1-mar |
+   | 28-feb | 27-mar | 28-mar |
+
+   Para planes de varios meses se suman los meses de una vez (31-oct + 3 meses →
+   vence 30-ene).
 4. **Días (`DAYS`):** `end_date = start_date + duration_value − 1`.
 5. **Superposición:** el backend impide dos membresías del mismo cliente que se
    solapen en fechas (validación en servicio con bloqueo de fila del usuario).
@@ -196,3 +207,28 @@ Reglas:
 ## 12. Pendientes
 
 Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.
+
+## 13. Ajustes al implementar (2026-10-31, Etapa 7)
+
+### 13.1 Respuestas del gimnasio
+- Mes calendario, según la tabla de la sección 5.
+- Sin días de gracia (`grace_days = 0`).
+- Todo plan empieza **el día de la compra**, también la ticketera
+  ("vigencia de 30 días desde la fecha de activación" = desde la compra).
+
+### 13.2 Cambios respecto al diseño original
+| Diseño original | Implementación | Motivo |
+|---|---|---|
+| `validity_starts_on` (`PURCHASE` / `FIRST_VISIT`) | Eliminado | Todo plan empieza en la compra |
+| `gym_settings.month_calculation` | Eliminado | Un plan "de 30 días" se define con `DAYS` = 30; `MONTHS` siempre es mes calendario |
+| `check_ins`, `guest_visits`, `max_visits_per_day`, cupos de invitados, `check_in_required_for_time_plans` | Aplazados | Opción A aprobada: no se necesitan para comunidad ni clases (ADR 0003). Se agregan con una migración nueva |
+| `suspended_at`, `suspension_reason` y estado `SUSPENDED` | Aplazados | Falta la regla de congelamiento (pregunta 6) |
+| `member_verifications.status` con `PENDING` | Solo `VERIFIED` / `REJECTED`; **sin fila = pendiente** | Evita crear filas para cada cuenta nueva |
+| `verified_by`, `verified_at`, `verification_branch_id` | `reviewed_by`, `reviewed_at`, `review_branch_id` (obligatorios) | También registran los rechazos |
+| — | `memberships.sold_at_branch_id` | Saber en qué sede se vendió (autorización por sede) |
+| — | `memberships.cancelled_by` | Saber quién anuló |
+| Superposición validada solo en el servicio | Además, restricción de exclusión `m_no_overlap` (extensión `btree_gist`) | Defensa en profundidad |
+| — | La aplicación no puede borrar planes, vinculaciones ni membresías | Se desactivan o anulan, nunca se borran |
+
+Migraciones: V6 (planes y `grace_days`), V7 (vinculación), V8 (membresías).
+
