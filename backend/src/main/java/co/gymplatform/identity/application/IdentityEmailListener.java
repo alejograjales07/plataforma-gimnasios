@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import co.gymplatform.identity.application.IdentityEmailEvents.PasswordChangedNotice;
+import co.gymplatform.identity.application.IdentityEmailEvents.PasswordResetRequested;
 import co.gymplatform.identity.application.IdentityEmailEvents.RegistrationAttemptNotice;
 import co.gymplatform.identity.application.IdentityEmailEvents.VerificationEmailRequested;
 import co.gymplatform.notifications.application.EmailMessage;
@@ -61,6 +63,39 @@ public class IdentityEmailListener {
 				Si no fuiste tú, puedes ignorar este mensaje. Tu cuenta no fue modificada.
 				""";
 		send(new EmailMessage(event.email(), "Intento de registro con tus datos", body));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onPasswordResetRequested(PasswordResetRequested event) {
+		long minutes = properties.passwordResetTtl().toMinutes();
+		String body = """
+				Hola,
+
+				Recibimos una solicitud para restablecer tu contraseña.
+				Abre este enlace (válido por %d minutos):
+				%s%s
+
+				Si la aplicación te pide un código, usa este:
+				%s
+
+				Si no solicitaste este cambio, ignora este mensaje: tu contraseña
+				actual seguirá funcionando.
+				""".formatted(minutes, properties.passwordResetLink(), event.rawToken(), event.rawToken());
+		send(new EmailMessage(event.email(), "Restablece tu contraseña", body));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onPasswordChanged(PasswordChangedNotice event) {
+		String body = """
+				Hola,
+
+				La contraseña de tu cuenta acaba de cambiar y se cerraron tus otras sesiones.
+
+				Si fuiste tú, no tienes que hacer nada.
+				Si NO fuiste tú, usa de inmediato la opción "Olvidé mi contraseña" y
+				avisa al gimnasio.
+				""";
+		send(new EmailMessage(event.email(), "Tu contraseña fue cambiada", body));
 	}
 
 	private void send(EmailMessage message) {

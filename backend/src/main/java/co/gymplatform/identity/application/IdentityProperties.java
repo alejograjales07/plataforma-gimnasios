@@ -13,11 +13,14 @@ public record IdentityProperties(
 		String dataPolicyVersion,
 		Duration emailVerificationTtl,
 		String emailVerificationLink,
+		Duration passwordResetTtl,
+		String passwordResetLink,
 		boolean breachedPasswordCheck,
 		List<String> reservedAliases) {
 
 	public IdentityProperties {
 		emailVerificationTtl = emailVerificationTtl == null ? Duration.ofHours(24) : emailVerificationTtl;
+		passwordResetTtl = passwordResetTtl == null ? Duration.ofMinutes(30) : passwordResetTtl;
 		reservedAliases = reservedAliases == null ? List.of() : List.copyOf(reservedAliases);
 	}
 

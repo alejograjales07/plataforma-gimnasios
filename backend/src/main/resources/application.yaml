@@ -50,6 +50,9 @@ gym:
     email-verification-ttl: 24h
     # Enlace que recibira el usuario. La web (Etapa 13) atendera esta ruta.
     email-verification-link: http://localhost:3000/verificar-correo?token=
+    # Validez y enlace del correo de recuperacion de contrasena.
+    password-reset-ttl: 30m
+    password-reset-link: http://localhost:3000/restablecer-contrasena?token=
     # Consultar Pwned Passwords al registrar o cambiar contrasenas.
     breached-password-check: true
     # Alias que nadie puede registrar.

@@ -101,6 +101,13 @@ public class User {
 		lastLoginAt = now;
 	}
 
+	/** Nueva contrasena: ademas se levanta cualquier bloqueo temporal. */
+	public void changePassword(String newPasswordHash) {
+		this.passwordHash = newPasswordHash;
+		this.failedLoginAttempts = 0;
+		this.lockedUntil = null;
+	}
+
 	/** Permite actualizar el hash si los parametros de seguridad cambiaron (Diseno 04). */
 	public void replacePasswordHash(String newPasswordHash) {
 		this.passwordHash = newPasswordHash;
