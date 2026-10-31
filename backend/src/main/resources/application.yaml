@@ -6,6 +6,12 @@
 spring:
   application:
     name: gym-platform
+  flyway:
+    placeholders:
+      # Usuario de la aplicacion; algunas migraciones le retiran permisos
+      # (por ejemplo, modificar la auditoria). Si el rol no existe
+      # (como en las pruebas con Testcontainers), la migracion lo omite.
+      "[app_user]": ${DB_APP_USER:gym_app}
   jpa:
     # Evita consultas a la base de datos fuera de los servicios
     # (y elimina la advertencia de Spring Boot al arrancar).
@@ -15,9 +21,70 @@ spring:
       # Hibernate solo verifica que las entidades coincidan con las tablas.
       ddl-auto: validate
 
+  mail:
+    # Valores por defecto: Mailpit local. Produccion los reemplaza por variables de entorno.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
 management:
+  health:
+    mail:
+      # El estado de la API no debe depender de que el servidor de correo responda.
+      enabled: false
   endpoints:
     web:
       exposure:
         # Solo se expone el endpoint de salud.
         include: health
+
+# =====================================================================
+# Configuracion propia de la plataforma
+# =====================================================================
+gym:
+  # Zona horaria por defecto si la instalacion aun no tiene gym_settings.
+  default-timezone: America/Bogota
+  identity:
+    # Version vigente de la politica de tratamiento de datos (Ley 1581).
+    data-policy-version: "2026-10"
+    # Validez del enlace de verificacion de correo.
+    email-verification-ttl: 24h
+    # Enlace que recibira el usuario. La web (Etapa 13) atendera esta ruta.
+    email-verification-link: http://localhost:3000/verificar-correo?token=
+    # Validez y enlace del correo de recuperacion de contrasena.
+    password-reset-ttl: 30m
+    password-reset-link: http://localhost:3000/restablecer-contrasena?token=
+    # Consultar Pwned Passwords al registrar o cambiar contrasenas.
+    breached-password-check: true
+    # Alias que nadie puede registrar.
+    reserved-aliases:
+      - admin
+      - administrador
+      - administracion
+      - soporte
+      - support
+      - oficial
+      - official
+      - root
+      - sistema
+      - system
+      - moderador
+      - staff
+      - gym
+      - gimnasio
+  security:
+    jwt:
+      # Secreto para firmar los tokens de acceso (HS256). Base64, minimo 32 bytes.
+      # NUNCA en el repositorio: se lee de la variable de entorno JWT_SECRET.
+      secret: ${JWT_SECRET:}
+      access-token-ttl: 15m
+      refresh-token-ttl: 30d
+    rate-limit:
+      # Limite de solicitudes por IP en login, registro, recuperacion, etc.
+      enabled: true
+    login:
+      # Tras este numero de fallos seguidos, la cuenta se bloquea temporalmente.
+      max-failed-attempts: 5
+      lock-duration: 15m
+  mail:
+    # Remitente de los correos de la plataforma.
+    from: no-responder@gymplatform.local

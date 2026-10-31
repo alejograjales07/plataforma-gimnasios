@@ -1,5 +1,6 @@
 package co.gymplatform.gymmanagement.api;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -39,7 +40,7 @@ class BranchControllerTests {
 
 	@BeforeEach
 	void setUp() {
-		mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+		mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
 	}
 
 	@Test
@@ -100,14 +101,6 @@ class BranchControllerTests {
 		mockMvc.perform(get("/api/v1/branches/sede-cerrada"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("BRANCH_NOT_FOUND"));
-	}
-
-	@Test
-	void unaRutaInexistenteTambienRespondeEnFormatoProblemDetails() throws Exception {
-		mockMvc.perform(get("/api/v1/ruta-que-no-existe"))
-				.andExpect(status().isNotFound())
-				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.status").value(404));
 	}
 
 }

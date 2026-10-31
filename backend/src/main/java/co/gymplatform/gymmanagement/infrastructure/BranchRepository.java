@@ -24,4 +24,9 @@ public interface BranchRepository extends JpaRepository<Branch, UUID> {
 	/** SELECT EXISTS(... WHERE slug = ?) */
 	boolean existsBySlug(String slug);
 
+	boolean existsByNameIgnoreCase(String name);
+
+	/** Todas las sedes (tambien inactivas), para el panel administrativo. */
+	List<Branch> findAllByOrderByNameAsc();
+
 }
