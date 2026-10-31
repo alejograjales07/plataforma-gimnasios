@@ -1,0 +1,9 @@
+# =====================================================================
+# Configuracion ADICIONAL solo para las pruebas automaticas.
+# Spring Boot la combina con src/main/resources/application.yaml.
+# El secreto es FICTICIO y solo sirve para las pruebas.
+# =====================================================================
+gym:
+  security:
+    jwt:
+      secret: cHJ1ZWJhcy1zb2xhbWVudGUtbm8tdXNhci1lbi1wcm9kdWNjaW9uLTAxMjM0NTY3ODk=

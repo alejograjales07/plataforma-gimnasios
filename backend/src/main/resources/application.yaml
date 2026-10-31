@@ -68,6 +68,17 @@ gym:
       - staff
       - gym
       - gimnasio
+  security:
+    jwt:
+      # Secreto para firmar los tokens de acceso (HS256). Base64, minimo 32 bytes.
+      # NUNCA en el repositorio: se lee de la variable de entorno JWT_SECRET.
+      secret: ${JWT_SECRET:}
+      access-token-ttl: 15m
+      refresh-token-ttl: 30d
+    login:
+      # Tras este numero de fallos seguidos, la cuenta se bloquea temporalmente.
+      max-failed-attempts: 5
+      lock-duration: 15m
   mail:
     # Remitente de los correos de la plataforma.
     from: no-responder@gymplatform.local

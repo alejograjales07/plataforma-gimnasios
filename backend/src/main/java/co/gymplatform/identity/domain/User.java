@@ -81,6 +81,31 @@ public class User {
 		return status == UserStatus.PENDING_VERIFICATION;
 	}
 
+	/** Bloqueo TEMPORAL por intentos fallidos (no confundir con el estado LOCKED). */
+	public boolean isTemporarilyLocked(Instant now) {
+		return lockedUntil != null && now.isBefore(lockedUntil);
+	}
+
+	/** Cuenta un fallo; al llegar al maximo, bloquea temporalmente y reinicia el contador. */
+	public void registerFailedLogin(Instant now, int maxFailedAttempts, java.time.Duration lockDuration) {
+		failedLoginAttempts++;
+		if (failedLoginAttempts >= maxFailedAttempts) {
+			lockedUntil = now.plus(lockDuration);
+			failedLoginAttempts = 0;
+		}
+	}
+
+	public void registerSuccessfulLogin(Instant now) {
+		failedLoginAttempts = 0;
+		lockedUntil = null;
+		lastLoginAt = now;
+	}
+
+	/** Permite actualizar el hash si los parametros de seguridad cambiaron (Diseno 04). */
+	public void replacePasswordHash(String newPasswordHash) {
+		this.passwordHash = newPasswordHash;
+	}
+
 	public UUID getId() {
 		return id;
 	}

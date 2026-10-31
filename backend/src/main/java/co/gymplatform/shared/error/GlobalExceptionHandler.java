@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -65,6 +66,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			}
 			if (statusCode.value() == HttpStatus.NOT_FOUND.value()) {
 				problem.setDetail("El recurso solicitado no existe.");
+			}
+			if (ex instanceof HttpMessageNotReadableException) {
+				problem.setTitle("Solicitud no válida");
+				problem.setDetail("El cuerpo de la petición no es un JSON válido o tiene valores no permitidos.");
 			}
 		}
 		return response;
