@@ -20,6 +20,7 @@ import org.hibernate.annotations.UuidGenerator;
 public class UserRole {
 
 	public static final String MEMBER = "MEMBER";
+	public static final String GYM_ADMIN = "GYM_ADMIN";
 
 	@Id
 	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)

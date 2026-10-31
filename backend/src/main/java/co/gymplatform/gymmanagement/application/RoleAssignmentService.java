@@ -29,4 +29,13 @@ public class RoleAssignmentService {
 		userRoleRepository.save(new UserRole(userId, UserRole.MEMBER, null, null));
 	}
 
+	/**
+	 * Asigna GYM_ADMIN (rol global). Solo lo usa el comando de instalacion;
+	 * las asignaciones posteriores se haran desde el panel con staff.roles.assign.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void grantGymAdmin(UUID userId) {
+		userRoleRepository.save(new UserRole(userId, UserRole.GYM_ADMIN, null, null));
+	}
+
 }
