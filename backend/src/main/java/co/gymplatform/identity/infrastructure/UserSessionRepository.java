@@ -1,6 +1,7 @@
 package co.gymplatform.identity.infrastructure;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +40,30 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
 			WHERE s.familyId = :familyId AND s.revokedAt IS NULL
 			""")
 	int revokeFamily(@Param("familyId") UUID familyId, @Param("reason") SessionRevocationReason reason,
+			@Param("now") Instant now);
+
+	/** Filas vigentes (una por familia = una por dispositivo con sesion abierta). */
+	List<UserSession> findAllByUserIdAndRevokedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(UUID userId,
+			Instant now);
+
+	/** Momento en que se inicio la sesion (la primera fila de la familia). */
+	@Query("SELECT min(s.createdAt) FROM UserSession s WHERE s.familyId = :familyId")
+	Instant findFamilyStart(@Param("familyId") UUID familyId);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+			UPDATE UserSession s SET s.revokedAt = :now, s.revokedReason = :reason
+			WHERE s.userId = :userId AND s.revokedAt IS NULL AND s.familyId <> :keepFamilyId
+			""")
+	int revokeAllExcept(@Param("userId") UUID userId, @Param("keepFamilyId") UUID keepFamilyId,
+			@Param("reason") SessionRevocationReason reason, @Param("now") Instant now);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("""
+			UPDATE UserSession s SET s.revokedAt = :now, s.revokedReason = :reason
+			WHERE s.userId = :userId AND s.revokedAt IS NULL
+			""")
+	int revokeAll(@Param("userId") UUID userId, @Param("reason") SessionRevocationReason reason,
 			@Param("now") Instant now);
 
 }
