@@ -20,6 +20,10 @@ import org.hibernate.annotations.UuidGenerator;
 public class UserRole {
 
 	public static final String MEMBER = "MEMBER";
+	public static final String INSTRUCTOR = "INSTRUCTOR";
+	public static final String RECEPTIONIST = "RECEPTIONIST";
+	public static final String MODERATOR = "MODERATOR";
+	public static final String BRANCH_ADMIN = "BRANCH_ADMIN";
 	public static final String GYM_ADMIN = "GYM_ADMIN";
 
 	@Id
@@ -58,6 +62,15 @@ public class UserRole {
 		this.roleCode = roleCode;
 		this.branchId = branchId;
 		this.grantedBy = grantedBy;
+	}
+
+	/** Revoca la asignacion. Se conserva la fila como historial. */
+	public void revoke(UUID revokedBy, Instant now) {
+		if (!isActive()) {
+			throw new IllegalStateException("La asignacion ya estaba revocada");
+		}
+		this.revokedBy = revokedBy;
+		this.revokedAt = now;
 	}
 
 	public UUID getId() {

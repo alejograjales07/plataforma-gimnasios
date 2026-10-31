@@ -97,9 +97,10 @@ tacto, como recomendación de protección de datos.
 | # | Respuesta |
 |---|---|
 | 1 | **Mes calendario.** Quien paga el 13 tiene acceso hasta el 12 del mes siguiente y vuelve a pagar el 13. Quien paga el 31-oct tiene acceso hasta el 30-nov y vuelve a pagar el 1-dic. |
-| 3 (parcial) | La ticketera se activa **el día de la compra**. Siguen pendientes: ingresos el mismo día, sedes y clases grupales. |
+| 3 (parcial) | La ticketera se activa **el día de la compra** y dura 30 días contando ese día (comprada el 31-oct → último día 29-nov). Siguen pendientes: ingresos el mismo día, sedes y clases grupales. |
 | 7 | **Sin días de gracia.** |
 | — | Todos los planes empiezan el día de la compra, no desde el primer ingreso. |
+| — | **Pago anticipado:** no se pierden días; el nuevo período empieza al día siguiente del vencimiento (vence 30-nov, paga el 25-nov → nuevo mes desde el 1-dic). |
 
 ### 6.1 Por responder
 

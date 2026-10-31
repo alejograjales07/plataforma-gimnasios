@@ -21,7 +21,7 @@ con autorización formal y controles de protección de datos).
 | 4 | Backend mínimo | Completada |
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
-| 7 | Membresías | Pendiente |
+| 7 | Membresías y acceso | En curso |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -156,6 +156,9 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/admin/branches` | Crear una sede | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede | Permiso `branches.manage` |
+| `GET /api/v1/admin/staff-roles[?branchId=]` | Personal vigente (todo el gimnasio o una sede) | Permiso `staff.roles.assign` |
+| `POST /api/v1/admin/staff-roles` | Asignar un rol de personal (`email`, `role`, `branchId`) | `GYM_ADMIN`: todos; `BRANCH_ADMIN`: solo recepción de su sede |
+| `POST /api/v1/admin/staff-roles/{id}/revoke` | Revocar un rol (queda como historial) | Igual que asignar; nunca el último `GYM_ADMIN` |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 

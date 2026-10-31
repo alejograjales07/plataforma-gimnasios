@@ -92,8 +92,9 @@ Parámetro en configuración del gimnasio: `grace_days` (por defecto 0).
 
 ## 5. Reglas de renovación y fechas
 
-1. **Renovación anticipada:** la nueva membresía empieza el día siguiente al
+1. **Renovación anticipada (confirmado):** la nueva membresía empieza el día siguiente al
    `end_date` de la vigente (no se pierden días) → estado `SCHEDULED` hasta entonces.
+   Ejemplo: mensualidad hasta el 30-nov pagada el 25-nov → la nueva empieza el 1-dic.
 2. **Renovación tras vencimiento:** empieza el día de la renovación.
 3. **Meses calendario (confirmado):** la membresía vence el día anterior al mismo
    número de día del mes siguiente; ese día se vuelve a pagar.
@@ -109,7 +110,8 @@ Parámetro en configuración del gimnasio: `grace_days` (por defecto 0).
 
    Para planes de varios meses se suman los meses de una vez (31-oct + 3 meses →
    vence 30-ene).
-4. **Días (`DAYS`):** `end_date = start_date + duration_value − 1`.
+4. **Días (`DAYS`, confirmado):** `end_date = start_date + duration_value − 1`; el día
+   de la compra cuenta. Ticketera de 30 días comprada el 31-oct → último día 29-nov.
 5. **Superposición:** el backend impide dos membresías del mismo cliente que se
    solapen en fechas (validación en servicio con bloqueo de fila del usuario).
 
@@ -214,7 +216,10 @@ Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.
 - Mes calendario, según la tabla de la sección 5.
 - Sin días de gracia (`grace_days = 0`).
 - Todo plan empieza **el día de la compra**, también la ticketera
-  ("vigencia de 30 días desde la fecha de activación" = desde la compra).
+  ("vigencia de 30 días desde la fecha de activación" = desde la compra;
+  comprada el 31-oct se puede usar hasta el 29-nov).
+- Un pago anticipado no hace perder días: el nuevo período empieza al día
+  siguiente del vencimiento actual.
 
 ### 13.2 Cambios respecto al diseño original
 | Diseño original | Implementación | Motivo |
