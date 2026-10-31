@@ -139,6 +139,7 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /actuator/health` | Estado del backend y de la base de datos | Público |
 | `GET /api/v1/branches` | Sedes activas, ordenadas por nombre | Público |
 | `GET /api/v1/branches/{slug}` | Una sede activa; `404` si no existe | Público |
+| `GET /api/v1/plans` | Catálogo de planes activos (precio, duración, sedes, clases incluidas) | Público |
 | `POST /api/v1/auth/register` | Registro; siempre `202` (respuesta neutra) | Público |
 | `POST /api/v1/auth/verify-email` | Verifica el correo con el código recibido | Público |
 | `POST /api/v1/auth/resend-verification` | Reenvía el correo de verificación; siempre `202` | Público |
@@ -159,6 +160,10 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /api/v1/admin/staff-roles[?branchId=]` | Personal vigente (todo el gimnasio o una sede) | Permiso `staff.roles.assign` |
 | `POST /api/v1/admin/staff-roles` | Asignar un rol de personal (`email`, `role`, `branchId`) | `GYM_ADMIN`: todos; `BRANCH_ADMIN`: solo recepción de su sede |
 | `POST /api/v1/admin/staff-roles/{id}/revoke` | Revocar un rol (queda como historial) | Igual que asignar; nunca el último `GYM_ADMIN` |
+| `GET /api/v1/admin/plans` | Todos los planes, también inactivos | Permiso `plans.manage` |
+| `POST /api/v1/admin/plans` | Crear un plan (código y tipo no cambian después) | Permiso `plans.manage` |
+| `PUT /api/v1/admin/plans/{id}` | Cambiar condiciones y precio (no afecta membresías ya vendidas) | Permiso `plans.manage` |
+| `POST /api/v1/admin/plans/{id}/deactivate` · `/activate` | Ocultar o mostrar un plan en el catálogo | Permiso `plans.manage` |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
