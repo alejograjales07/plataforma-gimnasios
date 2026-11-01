@@ -45,6 +45,15 @@ public class Profile {
 		this.alias = alias;
 	}
 
+	/** Biografia ya limpia (texto plano) o null para borrarla. */
+	public void changeBio(String cleanBio) {
+		this.bio = cleanBio;
+	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
 	public UUID getUserId() {
 		return userId;
 	}

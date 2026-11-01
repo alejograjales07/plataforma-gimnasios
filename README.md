@@ -154,6 +154,9 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/me/password` | Cambiar mi contraseña; cierra las demás sesiones | Con sesión |
 | `GET /api/v1/me/membership` | Mi membresía: estado (`ACTIVE`, `SCHEDULED`, `EXPIRED`, `NONE`, `PENDING_VERIFICATION`), vencimiento, días restantes, sedes y la siguiente ya pagada | Con sesión |
 | `GET /api/v1/me/verification` | Estado de vinculación de mi cuenta (`PENDING`, `VERIFIED`, `REJECTED`) | Con sesión |
+| `PATCH /api/v1/me/profile` | Cambiar mi biografía (texto plano, hasta 300 caracteres) | Con sesión |
+| `GET /api/v1/members?aliasPrefix=` | Buscar miembros por las primeras letras del alias (mín. 3; máx. 10 resultados; solo alias) | Miembro activo |
+| `GET /api/v1/members/{alias}` | Perfil de un miembro: alias, biografía y relación conmigo | Miembro activo |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
