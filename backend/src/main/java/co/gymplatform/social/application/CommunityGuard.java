@@ -24,7 +24,7 @@ import co.gymplatform.shared.error.ForbiddenException;
 @Component
 public class CommunityGuard {
 
-	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d 'de' MMMM 'a las' h:mm a",
+	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("d 'de' MMMM 'a las' HH:mm",
 			Locale.forLanguageTag("es-CO"));
 
 	private final MembershipStatusService membershipStatusService;

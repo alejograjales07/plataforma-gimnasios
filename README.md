@@ -22,7 +22,7 @@ con autorización formal y controles de protección de datos).
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
 | 7 | Membresías y acceso | Completada |
-| 8 | Noticias y red social | En curso |
+| 8 | Noticias y red social | Completada |
 | 8B | Clases y clases personalizadas | Pendiente (etapa agregada) |
 
 El plan completo de etapas está en las instrucciones del proyecto.
@@ -248,3 +248,4 @@ exigencia de tarjeta, uso comercial).
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
 - [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
 - [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)
+- [Seguridad – Revisión de la Etapa 8](docs/seguridad/revision-etapa-8.md)
