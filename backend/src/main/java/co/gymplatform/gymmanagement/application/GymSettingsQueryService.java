@@ -17,17 +17,26 @@ public class GymSettingsQueryService {
 
 	private final GymSettingsRepository gymSettingsRepository;
 	private final ZoneId defaultZone;
+	private final String defaultName;
 
 	public GymSettingsQueryService(GymSettingsRepository gymSettingsRepository,
-			@Value("${gym.default-timezone}") String defaultTimezone) {
+			@Value("${gym.default-timezone}") String defaultTimezone,
+			@Value("${gym.default-name:Gimnasio}") String defaultName) {
 		this.gymSettingsRepository = gymSettingsRepository;
 		this.defaultZone = ZoneId.of(defaultTimezone);
+		this.defaultName = defaultName;
 	}
 
 	/** Zona horaria del gimnasio; la configurada por defecto si aun no existe gym_settings. */
 	@Transactional(readOnly = true)
 	public ZoneId gymZone() {
 		return gymSettingsRepository.findSingleton().map(GymSettings::zoneId).orElse(defaultZone);
+	}
+
+	/** Nombre con el que firma el gimnasio (por ejemplo, sus noticias). */
+	@Transactional(readOnly = true)
+	public String gymName() {
+		return gymSettingsRepository.findSingleton().map(GymSettings::getName).orElse(defaultName);
 	}
 
 	/** Dias de gracia despues del vencimiento (0 si aun no existe gym_settings). */

@@ -163,6 +163,10 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `DELETE /api/v1/friend-requests/{alias}` | Cancelar una solicitud que envié | Miembro activo |
 | `GET /api/v1/me/friends` · `DELETE /api/v1/me/friends/{alias}` | Mis amigos; eliminar una amistad | Miembro activo |
 | `GET /api/v1/me/blocks` · `PUT` / `DELETE /api/v1/me/blocks/{alias}` | Mis bloqueos; bloquear y desbloquear | Miembro activo |
+| `GET /api/v1/news[?cursor=]` | Inicio: noticias del gimnasio (todas las sedes), 20 por página, con "me gusta" y comentarios | Miembro activo o personal con `news.publish` |
+| `GET /api/v1/admin/news` | Noticias para el panel, también las retiradas | Permiso `news.publish` |
+| `POST /api/v1/admin/news` | Publicar noticia (`title`, `body`, `branchId` opcional como etiqueta); 20 por día por cuenta | Permiso `news.publish` (BRANCH_ADMIN solo etiqueta su sede) |
+| `POST /api/v1/admin/news/{id}/withdraw` | Retirar con motivo | GYM_ADMIN: cualquiera; BRANCH_ADMIN: las suyas |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
