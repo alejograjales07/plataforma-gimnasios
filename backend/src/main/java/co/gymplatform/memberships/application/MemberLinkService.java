@@ -21,6 +21,7 @@ import co.gymplatform.identity.application.AccountQueryService.AccountSummary;
 import co.gymplatform.identity.application.MemberIdentityService;
 import co.gymplatform.identity.application.MemberIdentityService.MemberCandidate;
 import co.gymplatform.identity.domain.DocumentType;
+import co.gymplatform.memberships.domain.EffectiveStatus;
 import co.gymplatform.memberships.domain.MemberVerification;
 import co.gymplatform.memberships.domain.VerificationStatus;
 import co.gymplatform.memberships.infrastructure.MemberVerificationRepository;
@@ -51,11 +52,12 @@ public class MemberLinkService {
 	private final AccessControl accessControl;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
+	private final MembershipStatusService membershipStatusService;
 
 	public MemberLinkService(MemberVerificationRepository verificationRepository,
 			MemberIdentityService memberIdentityService, AccountQueryService accountQueryService,
 			BranchQueryService branchQueryService, AccessControl accessControl, AuditLogService auditLogService,
-			Clock clock) {
+			Clock clock, MembershipStatusService membershipStatusService) {
 		this.verificationRepository = verificationRepository;
 		this.memberIdentityService = memberIdentityService;
 		this.accountQueryService = accountQueryService;
@@ -63,6 +65,7 @@ public class MemberLinkService {
 		this.accessControl = accessControl;
 		this.auditLogService = auditLogService;
 		this.clock = clock;
+		this.membershipStatusService = membershipStatusService;
 	}
 
 	/** Recepcion busca la cuenta por correo o alias exactos. */
@@ -74,7 +77,8 @@ public class MemberLinkService {
 		auditLogService.record(actorId, "MEMBER_LOOKUP", "user", candidate.userId(), branchId, null, null);
 		return new LinkCandidate(candidate.userId(), candidate.alias(), candidate.accountActive(),
 				candidate.firstNames(), candidate.lastNames(), candidate.documentType(),
-				candidate.documentLastDigits(), statusOf(candidate.userId()));
+				candidate.documentLastDigits(), statusOf(candidate.userId()),
+				membershipStatusService.statusOf(candidate.userId()));
 	}
 
 	@Transactional
@@ -182,7 +186,7 @@ public class MemberLinkService {
 	/** Lo que ve recepcion al buscar: nunca el numero de documento completo. */
 	public record LinkCandidate(UUID userId, String alias, boolean accountActive, String firstNames,
 			String lastNames, DocumentType documentType, String documentLastDigits,
-			VerificationStatus verificationStatus) {
+			VerificationStatus verificationStatus, EffectiveStatus membershipStatus) {
 	}
 
 	public record VerificationView(VerificationStatus status, Instant reviewedAt) {

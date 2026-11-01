@@ -24,7 +24,10 @@ function Entrar([string]$email) {
     $global:h = @{ Authorization = "Bearer $($r.accessToken)" }
     "Sesion iniciada como $email (valida 15 minutos)."
   } catch {
-    "No se pudo iniciar sesion: HTTP " + $_.Exception.Response.StatusCode.value__
+    # Se borra la sesion anterior para no seguir usando, sin darse cuenta,
+    # el token de otra cuenta.
+    $global:h = $null
+    "No se pudo iniciar sesion: HTTP " + $_.Exception.Response.StatusCode.value__ + " (la sesion anterior se cerro en esta ventana)"
   }
 }
 

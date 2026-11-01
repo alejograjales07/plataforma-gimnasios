@@ -30,4 +30,10 @@ public class GymSettingsQueryService {
 		return gymSettingsRepository.findSingleton().map(GymSettings::zoneId).orElse(defaultZone);
 	}
 
+	/** Dias de gracia despues del vencimiento (0 si aun no existe gym_settings). */
+	@Transactional(readOnly = true)
+	public int graceDays() {
+		return gymSettingsRepository.findSingleton().map(GymSettings::getGraceDays).orElse(0);
+	}
+
 }
