@@ -158,6 +158,22 @@ public class PostService {
 		return page(me, "p.author_id = ? AND p.status = 'VISIBLE'", List.of(author), FeedCursor.parse(cursor));
 	}
 
+	/**
+	 * Para comentar o dar "me gusta": la publicacion debe estar visible y ser
+	 * mia o de un amigo sin bloqueo. Si no, 404. Devuelve el id del autor.
+	 */
+	public UUID requireInteractable(UUID me, UUID postId) {
+		List<Map<String, Object>> rows = jdbc.queryForList("SELECT author_id, status FROM posts WHERE id = ?", postId);
+		if (rows.isEmpty() || !"VISIBLE".equals(rows.get(0).get("status"))) {
+			throw postNotFound();
+		}
+		UUID author = (UUID) rows.get(0).get("author_id");
+		if (!author.equals(me) && (!socialGraph.areFriends(me, author) || socialGraph.isBlockedEitherWay(me, author))) {
+			throw postNotFound();
+		}
+		return author;
+	}
+
 	// ---------------------------------------------------------------- ayudas
 
 	/** Estado de una publicacion MIA que no este borrada; si no, 404. */

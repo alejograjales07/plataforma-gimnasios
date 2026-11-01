@@ -167,6 +167,10 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/posts` | Publicar (texto, hasta 1000 caracteres); **1 por día** | Miembro activo |
 | `GET` · `PUT` · `DELETE /api/v1/posts/{id}` | Ver (autor y amigos), editar y borrar (solo el autor) | Miembro activo |
 | `GET /api/v1/members/{alias}/posts[?cursor=]` | Publicaciones de un perfil (solo si somos amigos) | Miembro activo |
+| `GET` · `POST /api/v1/posts/{id}/comments` | Comentarios de una publicación (autor y amigos) | Miembro activo |
+| `GET` · `POST /api/v1/news/{id}/comments` | Comentarios de una noticia | Miembro activo o personal con `news.publish` |
+| `DELETE /api/v1/comments/{id}` | Borrar (autor del comentario o de la publicación) | Miembro activo |
+| `PUT` · `DELETE /api/v1/posts/{id}/like` · `/api/v1/news/{id}/like` | Dar o quitar "me gusta" (mancuerna) | Igual que comentar |
 | `GET /api/v1/news[?cursor=]` | Inicio: noticias del gimnasio (todas las sedes), 20 por página, con "me gusta" y comentarios | Miembro activo o personal con `news.publish` |
 | `GET /api/v1/admin/news` | Noticias para el panel, también las retiradas | Permiso `news.publish` |
 | `POST /api/v1/admin/news` | Publicar noticia (`title`, `body`, `branchId` opcional como etiqueta); 20 por día por cuenta | Permiso `news.publish` (BRANCH_ADMIN solo etiqueta su sede) |

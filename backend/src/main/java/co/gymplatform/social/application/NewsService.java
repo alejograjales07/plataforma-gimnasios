@@ -170,9 +170,7 @@ public class NewsService {
 	/** Inicio: noticias publicadas. Miembros activos y personal que publica. */
 	@Transactional(readOnly = true)
 	public NewsPage list(UUID viewerId, String cursor) {
-		if (!authorizationQueryService.hasPermissionAnywhere(viewerId, Permissions.NEWS_PUBLISH)) {
-			communityGuard.requireMember(viewerId);
-		}
+		requireReader(viewerId);
 		FeedCursor from = FeedCursor.parse(cursor);
 		List<Object> args = new ArrayList<>(List.of(viewerId));
 		String where = "n.status = 'PUBLISHED'";
@@ -188,6 +186,22 @@ public class NewsService {
 		String next = more ? new FeedCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
 				.format() : null;
 		return new NewsPage(page, next);
+	}
+
+	/** Leen (y comentan) noticias: miembros activos y el personal que publica. */
+	public void requireReader(UUID viewerId) {
+		if (!authorizationQueryService.hasPermissionAnywhere(viewerId, Permissions.NEWS_PUBLISH)) {
+			communityGuard.requireMember(viewerId);
+		}
+	}
+
+	/** 404 si la noticia no existe o fue retirada. */
+	public void requirePublished(UUID newsId) {
+		Boolean published = jdbc.queryForObject(
+				"SELECT EXISTS (SELECT 1 FROM news_posts WHERE id = ? AND status = 'PUBLISHED')", Boolean.class, newsId);
+		if (!Boolean.TRUE.equals(published)) {
+			throw newsNotFound();
+		}
 	}
 
 	/** Panel: tambien las retiradas, con quien publico. */
