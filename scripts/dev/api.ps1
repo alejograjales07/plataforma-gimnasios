@@ -37,9 +37,14 @@ function Llamar([string]$metodo, [string]$ruta, $datos, [switch]$Objeto) {
   $cuerpo = $null
   if ($datos) { $cuerpo = [Text.Encoding]::UTF8.GetBytes(($datos | ConvertTo-Json -Depth 5)) }
   try {
-    $r = Invoke-RestMethod -Method $metodo -Uri "$global:ApiBase$ruta" -Headers $global:h -ContentType "application/json; charset=utf-8" -Body $cuerpo
-    if ($Objeto) { return $r }
-    "OK -> " + ($r | ConvertTo-Json -Compress -Depth 5)
+    # Invoke-WebRequest + decodificacion UTF-8 explicita: Windows PowerShell 5.1
+    # interpreta mal las tildes si la respuesta no declara el juego de caracteres.
+    $resp = Invoke-WebRequest -UseBasicParsing -Method $metodo -Uri "$global:ApiBase$ruta" -Headers $global:h -ContentType "application/json; charset=utf-8" -Body $cuerpo
+    $texto = [Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray())
+    if ($Objeto) {
+      if ($texto) { return ($texto | ConvertFrom-Json) } else { return $null }
+    }
+    "OK -> " + $texto
   } catch {
     $err = $_
     $texto = $err.ErrorDetails.Message

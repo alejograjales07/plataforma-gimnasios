@@ -157,6 +157,12 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `PATCH /api/v1/me/profile` | Cambiar mi biografía (texto plano, hasta 300 caracteres) | Con sesión |
 | `GET /api/v1/members?aliasPrefix=` | Buscar miembros por las primeras letras del alias (mín. 3; máx. 10 resultados; solo alias) | Miembro activo |
 | `GET /api/v1/members/{alias}` | Perfil de un miembro: alias, biografía y relación conmigo | Miembro activo |
+| `POST /api/v1/friend-requests` | Enviar solicitud de amistad (`alias`); si la otra persona ya me invitó, quedamos amigos | Miembro activo |
+| `GET /api/v1/friend-requests/received` · `/sent` | Solicitudes recibidas y enviadas | Miembro activo |
+| `POST /api/v1/friend-requests/{alias}/accept` · `/reject` | Aceptar o rechazar una solicitud recibida | Miembro activo |
+| `DELETE /api/v1/friend-requests/{alias}` | Cancelar una solicitud que envié | Miembro activo |
+| `GET /api/v1/me/friends` · `DELETE /api/v1/me/friends/{alias}` | Mis amigos; eliminar una amistad | Miembro activo |
+| `GET /api/v1/me/blocks` · `PUT` / `DELETE /api/v1/me/blocks/{alias}` | Mis bloqueos; bloquear y desbloquear | Miembro activo |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
