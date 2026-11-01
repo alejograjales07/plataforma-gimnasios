@@ -22,7 +22,8 @@ con autorización formal y controles de protección de datos).
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
 | 7 | Membresías y acceso | Completada |
-| 8 | Noticias y red social | Pendiente |
+| 8 | Noticias y red social | En curso |
+| 8B | Clases y clases personalizadas | Pendiente (etapa agregada) |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -215,6 +216,7 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 03 – Planes, membresías, ingresos y vinculación](docs/diseno/03-membresias.md)
 - [Diseño 04 – Autenticación y sesiones](docs/diseno/04-autenticacion.md)
 - [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
+- [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
 - [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
