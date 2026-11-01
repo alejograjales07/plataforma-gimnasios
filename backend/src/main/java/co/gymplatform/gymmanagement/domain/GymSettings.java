@@ -55,6 +55,10 @@ public class GymSettings {
 	@Column(name = "contact_phone", length = 30)
 	private String contactPhone;
 
+	/** Dias despues del vencimiento en que la membresia sigue activa (V6). Imperial Gym: 0. */
+	@Column(name = "grace_days", nullable = false)
+	private short graceDays;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -81,6 +85,10 @@ public class GymSettings {
 	/** Zona horaria del gimnasio, usada para calcular fechas de calendario. */
 	public ZoneId zoneId() {
 		return ZoneId.of(timezone);
+	}
+
+	public int getGraceDays() {
+		return graceDays;
 	}
 
 	public Short getId() {

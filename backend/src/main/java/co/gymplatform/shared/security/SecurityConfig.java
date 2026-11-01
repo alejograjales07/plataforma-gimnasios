@@ -1,5 +1,7 @@
 package co.gymplatform.shared.security;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -13,6 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 
 import co.gymplatform.shared.error.ErrorCodes;
 import co.gymplatform.shared.ratelimit.RateLimitFilter;
@@ -26,6 +29,17 @@ import co.gymplatform.shared.ratelimit.RateLimiter;
  */
 @Configuration
 public class SecurityConfig {
+
+	/**
+	 * Spring Security rechaza direcciones sospechosas o mal formadas (por
+	 * ejemplo "//", "..", ";"). Sin esto, el rechazo terminaba en la pagina
+	 * /error y se respondia 401, que confunde. Ahora: 400 en Problem Details.
+	 */
+	@Bean
+	RequestRejectedHandler requestRejectedHandler(ProblemDetailsResponseWriter writer) {
+		return (request, response, ex) -> writer.write(request, response, HttpStatus.BAD_REQUEST,
+				"Solicitud no válida", "La dirección de la solicitud no es válida.", "INVALID_REQUEST_PATH");
+	}
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailsResponseWriter writer,
@@ -44,8 +58,13 @@ public class SecurityConfig {
 			.formLogin(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests(auth -> auth
+				// Cuando el servidor reenvia internamente una peticion fallida a la
+				// pagina de error, se deja pasar ese reenvio: asi el cliente recibe el
+				// codigo real (400, 404...) y no un 401 enganoso. No abre ningun endpoint.
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/branches", "/api/v1/branches/**").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/plans").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/verify-email",
 						"/api/v1/auth/resend-verification", "/api/v1/auth/login", "/api/v1/auth/refresh",
 						"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()

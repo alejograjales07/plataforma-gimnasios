@@ -1,6 +1,8 @@
 package co.gymplatform.gymmanagement.application;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +42,22 @@ public class BranchQueryService {
 						"BRANCH_NOT_FOUND",
 						"Sede no encontrada",
 						"No existe una sede activa con ese identificador."));
+	}
+
+	/**
+	 * Resumen de varias sedes, para otros modulos (por ejemplo, las sedes
+	 * de un plan). Las que no existen simplemente no aparecen.
+	 */
+	@Transactional(readOnly = true)
+	public List<BranchSummary> summariesOf(Collection<UUID> branchIds) {
+		return branchRepository.findAllById(branchIds).stream()
+				.map(b -> new BranchSummary(b.getId(), b.getName(), b.getSlug(), b.getStatus() == BranchStatus.ACTIVE))
+				.sorted((a, b) -> a.name().compareToIgnoreCase(b.name()))
+				.toList();
+	}
+
+	/** Datos minimos de una sede para otros modulos (sin entidades JPA). */
+	public record BranchSummary(UUID id, String name, String slug, boolean active) {
 	}
 
 }

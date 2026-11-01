@@ -21,7 +21,8 @@ con autorización formal y controles de protección de datos).
 | 4 | Backend mínimo | Completada |
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
-| 7 | Membresías | Pendiente |
+| 7 | Membresías y acceso | Completada |
+| 8 | Noticias y red social | Pendiente |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -139,6 +140,7 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /actuator/health` | Estado del backend y de la base de datos | Público |
 | `GET /api/v1/branches` | Sedes activas, ordenadas por nombre | Público |
 | `GET /api/v1/branches/{slug}` | Una sede activa; `404` si no existe | Público |
+| `GET /api/v1/plans` | Catálogo de planes activos (precio, duración, sedes, clases incluidas) | Público |
 | `POST /api/v1/auth/register` | Registro; siempre `202` (respuesta neutra) | Público |
 | `POST /api/v1/auth/verify-email` | Verifica el correo con el código recibido | Público |
 | `POST /api/v1/auth/resend-verification` | Reenvía el correo de verificación; siempre `202` | Público |
@@ -149,6 +151,8 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/auth/logout` | Cierra la sesión actual | Con sesión |
 | `GET /api/v1/me` | Mi cuenta, roles y permisos | Con sesión |
 | `POST /api/v1/me/password` | Cambiar mi contraseña; cierra las demás sesiones | Con sesión |
+| `GET /api/v1/me/membership` | Mi membresía: estado (`ACTIVE`, `SCHEDULED`, `EXPIRED`, `NONE`, `PENDING_VERIFICATION`), vencimiento, días restantes, sedes y la siguiente ya pagada | Con sesión |
+| `GET /api/v1/me/verification` | Estado de vinculación de mi cuenta (`PENDING`, `VERIFIED`, `REJECTED`) | Con sesión |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
@@ -156,6 +160,18 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/admin/branches` | Crear una sede | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede | Permiso `branches.manage` |
+| `GET /api/v1/admin/staff-roles[?branchId=]` | Personal vigente (todo el gimnasio o una sede) | Permiso `staff.roles.assign` |
+| `POST /api/v1/admin/staff-roles` | Asignar un rol de personal (`email`, `role`, `branchId`) | `GYM_ADMIN`: todos; `BRANCH_ADMIN`: solo recepción de su sede |
+| `POST /api/v1/admin/staff-roles/{id}/revoke` | Revocar un rol (queda como historial) | Igual que asignar; nunca el último `GYM_ADMIN` |
+| `GET /api/v1/admin/plans` | Todos los planes, también inactivos | Permiso `plans.manage` |
+| `POST /api/v1/admin/plans` | Crear un plan (código y tipo no cambian después) | Permiso `plans.manage` |
+| `PUT /api/v1/admin/plans/{id}` | Cambiar condiciones y precio (no afecta membresías ya vendidas) | Permiso `plans.manage` |
+| `POST /api/v1/admin/plans/{id}/deactivate` · `/activate` | Ocultar o mostrar un plan en el catálogo | Permiso `plans.manage` |
+| `POST /api/v1/staff/members/lookup` | Recepción busca una cuenta por correo o alias **exactos** (`branchId`, `query`); incluye su estado de membresía | Permiso `members.link` en la sede |
+| `POST /api/v1/staff/members/{userId}/verification` | Vincular (con el documento físico) o rechazar (con motivo) | Permiso `members.link` en la sede |
+| `POST /api/v1/staff/memberships` | Registrar una membresía pagada (empieza hoy o al día siguiente del vencimiento vigente) | Permiso `memberships.register` en la sede |
+| `POST /api/v1/staff/memberships/{id}/cancel` | Anular una membresía con motivo (no se borra) | Permiso `memberships.manual_adjust` en la sede de venta |
+| `GET /api/v1/staff/members/{userId}/memberships?branchId=` | Historial de membresías de un cliente | Permiso `memberships.register` en la sede |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
@@ -203,3 +219,4 @@ exigencia de tarjeta, uso comercial).
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
 - [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
+- [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)
