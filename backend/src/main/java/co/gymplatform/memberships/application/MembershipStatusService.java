@@ -4,8 +4,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +55,21 @@ public class MembershipStatusService {
 	@Transactional(readOnly = true)
 	public EffectiveStatus statusOf(UUID userId) {
 		return evaluate(userId, today()).status();
+	}
+
+	/** De esas cuentas, las que estan vinculadas (para la busqueda de la comunidad). */
+	@Transactional(readOnly = true)
+	public Set<UUID> verifiedAmong(Collection<UUID> userIds) {
+		if (userIds.isEmpty()) {
+			return Set.of();
+		}
+		return verificationRepository.findAllByUserIdInAndStatus(userIds, VerificationStatus.VERIFIED).stream()
+				.map(v -> v.getUserId()).collect(Collectors.toSet());
+	}
+
+	@Transactional(readOnly = true)
+	public boolean isVerified(UUID userId) {
+		return !verifiedAmong(List.of(userId)).isEmpty();
 	}
 
 	/** Exige membresia vigente (403 MEMBERSHIP_REQUIRED si no). */

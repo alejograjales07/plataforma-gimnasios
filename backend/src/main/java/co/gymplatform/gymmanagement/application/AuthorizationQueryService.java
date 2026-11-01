@@ -60,6 +60,20 @@ public class AuthorizationQueryService {
 		return Boolean.TRUE.equals(result);
 	}
 
+	/** ¿Tiene el permiso en todo el gimnasio o en ALGUNA sede? */
+	@Transactional(readOnly = true)
+	public boolean hasPermissionAnywhere(UUID userId, String permission) {
+		Boolean result = jdbcTemplate.queryForObject("""
+				SELECT EXISTS (
+				  SELECT 1
+				  FROM user_roles ur
+				  JOIN role_permissions rp ON rp.role_code = ur.role_code
+				  WHERE ur.user_id = ? AND ur.revoked_at IS NULL AND rp.permission_code = ?
+				)
+				""", Boolean.class, userId, permission);
+		return Boolean.TRUE.equals(result);
+	}
+
 	@Transactional(readOnly = true)
 	public boolean anyActiveAssignmentOf(String roleCode) {
 		Boolean result = jdbcTemplate.queryForObject(

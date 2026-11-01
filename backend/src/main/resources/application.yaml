@@ -43,6 +43,8 @@ management:
 gym:
   # Zona horaria por defecto si la instalacion aun no tiene gym_settings.
   default-timezone: America/Bogota
+  # Nombre con el que firma el gimnasio si aun no existe gym_settings.
+  default-name: Gimnasio
   identity:
     # Version vigente de la politica de tratamiento de datos (Ley 1581).
     data-policy-version: "2026-10"

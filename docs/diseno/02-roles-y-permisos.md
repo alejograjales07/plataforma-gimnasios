@@ -70,7 +70,9 @@ personalizadas) se añadirán en sus diseños, siguiendo el mismo formato.
 7. **Mínimo privilegio:** los instructores ven alias y nombre de sus alumnos, nunca
    su documento ni teléfono.
 8. **Noticias oficiales en nombre del gimnasio:** se muestran como
-   "Imperial Gym · Sede X"; internamente se registra el empleado que publicó.
+   "Imperial Gym" y son generales (las ven todos los miembros); pueden llevar una
+   sede como etiqueta informativa. Internamente se registra el empleado que
+   publicó (ajustado el 2026-11-01, ver Diseño 06).
 
 ## 5. Tablas
 

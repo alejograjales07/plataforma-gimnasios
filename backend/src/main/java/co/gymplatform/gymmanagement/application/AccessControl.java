@@ -36,6 +36,13 @@ public class AccessControl {
 		}
 	}
 
+	/** Exige el permiso en todo el gimnasio o en al menos una sede. */
+	public void requireAnywhere(UUID userId, String permission) {
+		if (!authorizationQueryService.hasPermissionAnywhere(userId, permission)) {
+			throw forbidden();
+		}
+	}
+
 	private static ForbiddenException forbidden() {
 		return new ForbiddenException("FORBIDDEN", "Acceso denegado", "No tienes permiso para realizar esta acción.");
 	}

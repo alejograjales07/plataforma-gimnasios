@@ -22,7 +22,8 @@ con autorización formal y controles de protección de datos).
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
 | 7 | Membresías y acceso | Completada |
-| 8 | Noticias y red social | Pendiente |
+| 8 | Noticias y red social | Completada |
+| 8B | Clases y clases personalizadas | Pendiente (etapa agregada) |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -153,6 +154,32 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/me/password` | Cambiar mi contraseña; cierra las demás sesiones | Con sesión |
 | `GET /api/v1/me/membership` | Mi membresía: estado (`ACTIVE`, `SCHEDULED`, `EXPIRED`, `NONE`, `PENDING_VERIFICATION`), vencimiento, días restantes, sedes y la siguiente ya pagada | Con sesión |
 | `GET /api/v1/me/verification` | Estado de vinculación de mi cuenta (`PENDING`, `VERIFIED`, `REJECTED`) | Con sesión |
+| `PATCH /api/v1/me/profile` | Cambiar mi biografía (texto plano, hasta 300 caracteres) | Con sesión |
+| `GET /api/v1/members?aliasPrefix=` | Buscar miembros por las primeras letras del alias (mín. 3; máx. 10 resultados; solo alias) | Miembro activo |
+| `GET /api/v1/members/{alias}` | Perfil de un miembro: alias, biografía y relación conmigo | Miembro activo |
+| `POST /api/v1/friend-requests` | Enviar solicitud de amistad (`alias`); si la otra persona ya me invitó, quedamos amigos | Miembro activo |
+| `GET /api/v1/friend-requests/received` · `/sent` | Solicitudes recibidas y enviadas | Miembro activo |
+| `POST /api/v1/friend-requests/{alias}/accept` · `/reject` | Aceptar o rechazar una solicitud recibida | Miembro activo |
+| `DELETE /api/v1/friend-requests/{alias}` | Cancelar una solicitud que envié | Miembro activo |
+| `GET /api/v1/me/friends` · `DELETE /api/v1/me/friends/{alias}` | Mis amigos; eliminar una amistad | Miembro activo |
+| `GET /api/v1/me/blocks` · `PUT` / `DELETE /api/v1/me/blocks/{alias}` | Mis bloqueos; bloquear y desbloquear | Miembro activo |
+| `GET /api/v1/feed[?cursor=]` | Muro: mis publicaciones y las de mis amigos, 20 por página | Miembro activo |
+| `POST /api/v1/posts` | Publicar (texto, hasta 1000 caracteres); **1 por día** | Miembro activo |
+| `GET` · `PUT` · `DELETE /api/v1/posts/{id}` | Ver (autor y amigos), editar y borrar (solo el autor) | Miembro activo |
+| `GET /api/v1/members/{alias}/posts[?cursor=]` | Publicaciones de un perfil (solo si somos amigos) | Miembro activo |
+| `GET` · `POST /api/v1/posts/{id}/comments` | Comentarios de una publicación (autor y amigos) | Miembro activo |
+| `GET` · `POST /api/v1/news/{id}/comments` | Comentarios de una noticia | Miembro activo o personal con `news.publish` |
+| `DELETE /api/v1/comments/{id}` | Borrar (autor del comentario o de la publicación) | Miembro activo |
+| `PUT` · `DELETE /api/v1/posts/{id}/like` · `/api/v1/news/{id}/like` | Dar o quitar "me gusta" (mancuerna) | Igual que comentar |
+| `POST /api/v1/reports` | Reportar publicación, comentario o usuario (10 por día; con 3 reportes de personas distintas el contenido se oculta solo) | Miembro activo |
+| `GET /api/v1/admin/moderation/reports[?status=]` | Reportes con el contenido reportado | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/{posts\|comments}/{id}/hide` · `/restore` | Ocultar o restaurar contenido (cierra sus reportes) | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/reports/{id}/dismiss` | Descartar un reporte | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/users/{alias}/restrict` · `/lift-restriction` · `GET /api/v1/admin/moderation/restrictions` | Restringir por días (puede leer, no participar), levantar y ver restricciones | Permiso `moderation.manage` |
+| `GET /api/v1/news[?cursor=]` | Inicio: noticias del gimnasio (todas las sedes), 20 por página, con "me gusta" y comentarios | Miembro activo o personal con `news.publish` |
+| `GET /api/v1/admin/news` | Noticias para el panel, también las retiradas | Permiso `news.publish` |
+| `POST /api/v1/admin/news` | Publicar noticia (`title`, `body`, `branchId` opcional como etiqueta); 20 por día por cuenta | Permiso `news.publish` (BRANCH_ADMIN solo etiqueta su sede) |
+| `POST /api/v1/admin/news/{id}/withdraw` | Retirar con motivo | GYM_ADMIN: cualquiera; BRANCH_ADMIN: las suyas |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
@@ -215,8 +242,10 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 03 – Planes, membresías, ingresos y vinculación](docs/diseno/03-membresias.md)
 - [Diseño 04 – Autenticación y sesiones](docs/diseno/04-autenticacion.md)
 - [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
+- [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
 - [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
 - [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
 - [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)
+- [Seguridad – Revisión de la Etapa 8](docs/seguridad/revision-etapa-8.md)
