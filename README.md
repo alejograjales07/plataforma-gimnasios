@@ -21,7 +21,8 @@ con autorización formal y controles de protección de datos).
 | 4 | Backend mínimo | Completada |
 | 5 | Modelo de dominio y persistencia (sedes) | Completada |
 | 6 | Autenticación y autorización | Completada |
-| 7 | Membresías y acceso | En curso |
+| 7 | Membresías y acceso | Completada |
+| 8 | Noticias y red social | Pendiente |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -218,3 +219,4 @@ exigencia de tarjeta, uso comercial).
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
 - [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
+- [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)

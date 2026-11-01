@@ -76,6 +76,18 @@ class SecurityConfigTests {
 	}
 
 	@Test
+	void unaDireccionMalFormadaResponde400NoUn401() throws Exception {
+		// ".." codificado: intento de salirse de la ruta.
+		mockMvc.perform(get("/api/v1/plans/%2e%2e/admin/plans"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST_PATH"));
+		mockMvc.perform(get("/api/v1/plans;jsessionid=abc"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST_PATH"));
+	}
+
+	@Test
 	void lasRespuestasIncluyenEncabezadosDeSeguridad() throws Exception {
 		mockMvc.perform(get("/api/v1/branches"))
 				.andExpect(header().string("X-Content-Type-Options", "nosniff"))

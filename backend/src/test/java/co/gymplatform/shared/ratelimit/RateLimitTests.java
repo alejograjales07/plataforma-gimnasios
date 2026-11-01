@@ -1,6 +1,7 @@
 package co.gymplatform.shared.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,9 @@ import org.springframework.web.context.WebApplicationContext;
 
 import co.gymplatform.RecordingEmailSender;
 import co.gymplatform.TestcontainersConfiguration;
+import co.gymplatform.memberships.application.MemberLinkService;
+import co.gymplatform.shared.error.ApiException;
+import co.gymplatform.shared.error.TooManyRequestsException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -50,6 +55,9 @@ class RateLimitTests {
 	@Autowired
 	private RecordingEmailSender emails;
 
+	@Autowired
+	private MemberLinkService memberLinkService;
+
 	private MockMvc mockMvc;
 
 	@BeforeEach
@@ -63,6 +71,7 @@ class RateLimitTests {
 		jdbc.update("DELETE FROM audit_logs");
 		jdbc.update("DELETE FROM user_roles");
 		jdbc.update("DELETE FROM users");
+		jdbc.update("DELETE FROM branches WHERE slug = 'sede-limite'");
 	}
 
 	private ResultActions postFrom(String ip, String path, Object body) throws Exception {
@@ -115,6 +124,30 @@ class RateLimitTests {
 
 		// Todas reciben la misma respuesta, pero solo salen 3 correos por hora.
 		assertThat(emails.sentTo("victima@ejemplo.com")).hasSize(3);
+	}
+
+	@Test
+	void recepcionTieneUnLimiteDeBusquedasPorHora() {
+		UUID sede = jdbc.queryForObject(
+				"INSERT INTO branches (name, slug, status) VALUES ('Sede Limite', 'sede-limite', 'ACTIVE') RETURNING id",
+				UUID.class);
+		UUID empleado = jdbc.queryForObject(
+				"INSERT INTO users (email, password_hash, status) VALUES ('limite@ejemplo.com', 'x', 'ACTIVE') RETURNING id",
+				UUID.class);
+		jdbc.update("INSERT INTO user_roles (user_id, role_code, branch_id) VALUES (?, 'RECEPTIONIST', ?)", empleado,
+				sede);
+
+		// Las primeras 120 busquedas se atienden (aqui: "no encontrada").
+		for (int i = 0; i < 120; i++) {
+			String correo = "nadie" + i + "@ejemplo.com";
+			assertThatThrownBy(() -> memberLinkService.lookup(empleado, sede, correo))
+					.isInstanceOf(ApiException.class)
+					.hasFieldOrPropertyWithValue("code", "MEMBER_NOT_FOUND");
+		}
+		// La 121 ya no.
+		assertThatThrownBy(() -> memberLinkService.lookup(empleado, sede, "otro@ejemplo.com"))
+				.isInstanceOf(TooManyRequestsException.class)
+				.hasFieldOrPropertyWithValue("code", "RATE_LIMITED");
 	}
 
 }

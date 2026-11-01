@@ -1,6 +1,7 @@
 package co.gymplatform.memberships.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +30,8 @@ import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
+import co.gymplatform.shared.error.TooManyRequestsException;
+import co.gymplatform.shared.ratelimit.RateLimiter;
 
 /**
  * Vinculacion presencial: recepcion confirma, con el documento FISICO, que
@@ -45,6 +48,13 @@ public class MemberLinkService {
 
 	private static final Logger log = LoggerFactory.getLogger(MemberLinkService.class);
 
+	/**
+	 * Busquedas por empleado y por hora. Alcanza para una recepcion con mucho
+	 * movimiento, pero impide que una cuenta de personal comprometida pruebe
+	 * miles de correos para saber quien es cliente.
+	 */
+	static final int LOOKUPS_PER_HOUR = 120;
+
 	private final MemberVerificationRepository verificationRepository;
 	private final MemberIdentityService memberIdentityService;
 	private final AccountQueryService accountQueryService;
@@ -53,11 +63,12 @@ public class MemberLinkService {
 	private final AuditLogService auditLogService;
 	private final Clock clock;
 	private final MembershipStatusService membershipStatusService;
+	private final RateLimiter rateLimiter;
 
 	public MemberLinkService(MemberVerificationRepository verificationRepository,
 			MemberIdentityService memberIdentityService, AccountQueryService accountQueryService,
 			BranchQueryService branchQueryService, AccessControl accessControl, AuditLogService auditLogService,
-			Clock clock, MembershipStatusService membershipStatusService) {
+			Clock clock, MembershipStatusService membershipStatusService, RateLimiter rateLimiter) {
 		this.verificationRepository = verificationRepository;
 		this.memberIdentityService = memberIdentityService;
 		this.accountQueryService = accountQueryService;
@@ -66,12 +77,17 @@ public class MemberLinkService {
 		this.auditLogService = auditLogService;
 		this.clock = clock;
 		this.membershipStatusService = membershipStatusService;
+		this.rateLimiter = rateLimiter;
 	}
 
 	/** Recepcion busca la cuenta por correo o alias exactos. */
 	@Transactional
 	public LinkCandidate lookup(UUID actorId, UUID branchId, String emailOrAlias) {
 		requireStaffInBranch(actorId, branchId);
+		if (rateLimiter.tryAcquire("member-lookup|" + actorId, LOOKUPS_PER_HOUR, Duration.ofHours(1)).isPresent()) {
+			log.warn("Limite de busquedas de clientes superado por el empleado {}", actorId);
+			throw new TooManyRequestsException("Hiciste demasiadas búsquedas en la última hora. Intenta más tarde.");
+		}
 		MemberCandidate candidate = memberIdentityService.findCandidate(emailOrAlias)
 				.orElseThrow(MemberLinkService::memberNotFound);
 		auditLogService.record(actorId, "MEMBER_LOOKUP", "user", candidate.userId(), branchId, null, null);
