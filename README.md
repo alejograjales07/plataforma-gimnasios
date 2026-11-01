@@ -171,6 +171,11 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET` · `POST /api/v1/news/{id}/comments` | Comentarios de una noticia | Miembro activo o personal con `news.publish` |
 | `DELETE /api/v1/comments/{id}` | Borrar (autor del comentario o de la publicación) | Miembro activo |
 | `PUT` · `DELETE /api/v1/posts/{id}/like` · `/api/v1/news/{id}/like` | Dar o quitar "me gusta" (mancuerna) | Igual que comentar |
+| `POST /api/v1/reports` | Reportar publicación, comentario o usuario (10 por día; con 3 reportes de personas distintas el contenido se oculta solo) | Miembro activo |
+| `GET /api/v1/admin/moderation/reports[?status=]` | Reportes con el contenido reportado | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/{posts\|comments}/{id}/hide` · `/restore` | Ocultar o restaurar contenido (cierra sus reportes) | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/reports/{id}/dismiss` | Descartar un reporte | Permiso `moderation.manage` |
+| `POST /api/v1/admin/moderation/users/{alias}/restrict` · `/lift-restriction` · `GET /api/v1/admin/moderation/restrictions` | Restringir por días (puede leer, no participar), levantar y ver restricciones | Permiso `moderation.manage` |
 | `GET /api/v1/news[?cursor=]` | Inicio: noticias del gimnasio (todas las sedes), 20 por página, con "me gusta" y comentarios | Miembro activo o personal con `news.publish` |
 | `GET /api/v1/admin/news` | Noticias para el panel, también las retiradas | Permiso `news.publish` |
 | `POST /api/v1/admin/news` | Publicar noticia (`title`, `body`, `branchId` opcional como etiqueta); 20 por día por cuenta | Permiso `news.publish` (BRANCH_ADMIN solo etiqueta su sede) |

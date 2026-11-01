@@ -29,7 +29,7 @@ public class LikeService {
 
 	@Transactional
 	public LikeView likePost(UUID me, UUID postId) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		postService.requireInteractable(me, postId);
 		jdbc.update("""
 				INSERT INTO likes (user_id, post_id) VALUES (?, ?)
@@ -39,7 +39,7 @@ public class LikeService {
 
 	@Transactional
 	public LikeView unlikePost(UUID me, UUID postId) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		postService.requireInteractable(me, postId);
 		jdbc.update("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postId, me);
 		return state("post_id", postId, me);
@@ -48,6 +48,7 @@ public class LikeService {
 	@Transactional
 	public LikeView likeNews(UUID me, UUID newsId) {
 		newsService.requireReader(me);
+		communityGuard.requireNotRestricted(me);
 		newsService.requirePublished(newsId);
 		jdbc.update("""
 				INSERT INTO likes (user_id, news_id) VALUES (?, ?)
@@ -58,6 +59,7 @@ public class LikeService {
 	@Transactional
 	public LikeView unlikeNews(UUID me, UUID newsId) {
 		newsService.requireReader(me);
+		communityGuard.requireNotRestricted(me);
 		newsService.requirePublished(newsId);
 		jdbc.update("DELETE FROM likes WHERE news_id = ? AND user_id = ?", newsId, me);
 		return state("news_id", newsId, me);

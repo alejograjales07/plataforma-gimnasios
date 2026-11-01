@@ -77,7 +77,7 @@ public class PostService {
 
 	@Transactional
 	public PostView create(UUID me, String body) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		String clean = requireBody(body);
 		ZoneId zone = gymSettingsQueryService.gymZone();
 		Instant now = clock.instant();
@@ -97,7 +97,7 @@ public class PostService {
 
 	@Transactional
 	public PostView edit(UUID me, UUID postId, String body) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		String status = ownStatus(me, postId);
 		if ("HIDDEN_BY_MODERATION".equals(status)) {
 			throw new ConflictException("POST_HIDDEN", "Publicación oculta",

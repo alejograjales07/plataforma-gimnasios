@@ -67,7 +67,7 @@ public class FriendshipService {
 
 	@Transactional
 	public RelationshipView sendRequest(UUID me, String alias) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		PublicProfile other = resolveVisibleMember(me, alias);
 		switch (socialGraph.relationship(me, other.userId())) {
 			case FRIENDS -> throw new ConflictException("ALREADY_FRIENDS", "Ya son amigos",

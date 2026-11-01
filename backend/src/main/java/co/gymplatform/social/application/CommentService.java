@@ -64,7 +64,7 @@ public class CommentService {
 
 	@Transactional
 	public CommentView commentOnPost(UUID me, UUID postId, String body) {
-		communityGuard.requireMember(me);
+		communityGuard.requireCanParticipate(me);
 		postService.requireInteractable(me, postId);
 		return insert(me, "post_id", postId, body);
 	}
@@ -81,6 +81,7 @@ public class CommentService {
 	@Transactional
 	public CommentView commentOnNews(UUID me, UUID newsId, String body) {
 		newsService.requireReader(me);
+		communityGuard.requireNotRestricted(me);
 		newsService.requirePublished(newsId);
 		return insert(me, "news_id", newsId, body);
 	}
@@ -113,6 +114,32 @@ public class CommentService {
 		jdbc.update("""
 				UPDATE comments SET status = 'DELETED_BY_AUTHOR', deleted_at = ?, updated_at = ? WHERE id = ?""",
 				Timestamp.from(now), Timestamp.from(now), commentId);
+	}
+
+	/**
+	 * Para reportar: el comentario debe estar visible y su publicacion o
+	 * noticia debe poder verla quien reporta; sin bloqueo con el autor.
+	 * Si no, 404. Devuelve el id del autor del comentario.
+	 */
+	public UUID requireVisibleComment(UUID me, UUID commentId) {
+		List<Map<String, Object>> rows = jdbc.queryForList(
+				"SELECT author_id, post_id, news_id FROM comments WHERE id = ? AND status = 'VISIBLE'", commentId);
+		if (rows.isEmpty()) {
+			throw commentNotFound();
+		}
+		Map<String, Object> row = rows.get(0);
+		if (row.get("post_id") != null) {
+			postService.requireInteractable(me, (UUID) row.get("post_id"));
+		}
+		else {
+			newsService.requireReader(me);
+			newsService.requirePublished((UUID) row.get("news_id"));
+		}
+		UUID author = (UUID) row.get("author_id");
+		if (socialGraph.isBlockedEitherWay(me, author)) {
+			throw commentNotFound();
+		}
+		return author;
 	}
 
 	// ---------------------------------------------------------------- ayudas
