@@ -1,7 +1,7 @@
 # Diseño 07 – Clases grupales y clases personalizadas
 
 - **Fecha:** 2026-11-02
-- **Estado:** Propuesto (pendiente de aprobación)
+- **Estado:** Aprobado (2026-11-02)
 - **Módulo:** `classes` (usa `memberships`, `gymmanagement` y `social`)
 - **Decisiones relacionadas:** Diseño 02 (permisos), Diseño 03 (miembro activo y sedes del plan), Diseño 06 (noticias automáticas), `docs/requisitos/clases-y-clases-personalizadas.md`
 
