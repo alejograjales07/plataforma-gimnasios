@@ -23,7 +23,7 @@ con autorización formal y controles de protección de datos).
 | 6 | Autenticación y autorización | Completada |
 | 7 | Membresías y acceso | Completada |
 | 8 | Noticias y red social | Completada |
-| 8B | Clases y clases personalizadas | Pendiente (etapa agregada) |
+| 8B | Clases y clases personalizadas | En curso |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -243,6 +243,7 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 04 – Autenticación y sesiones](docs/diseno/04-autenticacion.md)
 - [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
 - [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
+- [Diseño 07 – Clases grupales y clases personalizadas](docs/diseno/07-clases.md)
 - [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)

@@ -27,14 +27,25 @@
 
 Por confirmar: si el horario es igual en todas las sedes.
 
-## 3. Planes conocidos
+## 3. Planes y precios 2026 (publicidad "Precios 2026", recibida el 2026-11-02)
 
-| Plan | Precio (COP) | Condiciones publicadas |
-|---|---|---|
-| **Mensual (plan normal)** | 90.000 (observado en un tiquete de dic. 2025; confirmar) | Acceso a una sede |
-| **Plan Ultra** (precios 2026) | 120.000 | Acceso a ambas sedes; máquinas y zona de pesas; clases grupales sin costo extra; horarios amplios; 4 invitados al mes (2 por sede); apoyo de entrenador + app de rutinas; obsequio incluido |
-| **Ticketera Imperial** | 70.000 | 15 entradas, redimibles en 30 días desde la compra (confirmado 2026-10-31) |
-| Trimestral / Anual | Por definir | Propuestos; confirmar si el gimnasio los ofrecerá |
+**Los precios dependen de la sede.** En la plataforma se modela como un plan por
+sede (`SELECTED_BRANCHES` con esa sede), sin cambios de código.
+
+| Plan | Duración | Sede Centro | Sede Sur | Clases grupales |
+|---|---|---|---|---|
+| Mensualidad | 1 mes | 99.900 | 80.000 | ✅ sin costo extra |
+| Quincena | 15 días | 65.000 | 50.000 | ✅ |
+| Semana | 7 días | 50.000 | 40.000 | ✅ |
+| Clase (pase de un día) | 1 día | 15.000 | 11.000 | ❌ **no incluye** |
+| Semestral | 6 meses | 539.000 | 432.000 | ✅ (+ obsequio) |
+| Anual | 12 meses | 959.000 | 768.000 | ✅ (+ obsequio) |
+| **Plan Ultra** | 1 mes | 120.000 (ambas sedes) | | ✅ + 4 invitados al mes (2 por sede) + obsequio |
+| Ticketera Imperial | 15 entradas en 30 días | 70.000 | | Por confirmar |
+
+Todos (salvo el pase de un día) incluyen: acceso total a la sede, máquinas y zona
+de pesas, horarios amplios y apoyo de entrenador; los de un mes o más, además,
+"app de rutinas" (la app actual del gimnasio).
 
 ## 4. Clases grupales publicadas (horario semanal)
 
@@ -99,6 +110,7 @@ tacto, como recomendación de protección de datos.
 | 1 | **Mes calendario.** Quien paga el 13 tiene acceso hasta el 12 del mes siguiente y vuelve a pagar el 13. Quien paga el 31-oct tiene acceso hasta el 30-nov y vuelve a pagar el 1-dic. |
 | 3 (parcial) | La ticketera se activa **el día de la compra** y dura 30 días contando ese día (comprada el 31-oct → último día 29-nov). Siguen pendientes: ingresos el mismo día, sedes y clases grupales. |
 | 7 | **Sin días de gracia.** |
+| 2 y 5 | Ver tabla de la sección 3: precios por sede y **todos los planes incluyen clases grupales excepto el pase de un día** (2026-11-02). |
 | — | Todos los planes empiezan el día de la compra, no desde el primer ingreso. |
 | — | **Pago anticipado:** no se pierden días; el nuevo período empieza al día siguiente del vencimiento (vence 30-nov, paga el 25-nov → nuevo mes desde el 1-dic). |
 
