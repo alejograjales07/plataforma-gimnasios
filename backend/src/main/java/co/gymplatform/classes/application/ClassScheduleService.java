@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import co.gymplatform.classes.domain.ClassNewsText;
 import co.gymplatform.gymmanagement.application.AccessControl;
 import co.gymplatform.gymmanagement.application.BranchQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService.BranchSummary;
@@ -28,6 +29,8 @@ import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
+import co.gymplatform.social.application.NewsService;
+import co.gymplatform.social.domain.NewsSource;
 
 /**
  * Horarios semanales de clases grupales (Diseno 07, seccion 2).
@@ -38,6 +41,8 @@ import co.gymplatform.shared.error.ResourceNotFoundException;
  * - El instructor es opcional, pero si se indica debe estar aprobado en esa sede.
  * - Nunca dos horarios identicos vigentes a la vez (evita noticias duplicadas
  *   por un doble clic).
+ * - Al crearlo se generan sus sesiones y se publica UNA noticia automatica
+ *   para todos los miembros (origen CLASS_OPENED, referencia = horario).
  */
 @Service
 public class ClassScheduleService {
@@ -54,18 +59,23 @@ public class ClassScheduleService {
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final ClassTypeService classTypeService;
 	private final InstructorQueryService instructorQueryService;
+	private final ClassSessionGenerator classSessionGenerator;
+	private final NewsService newsService;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
 
 	public ClassScheduleService(JdbcTemplate jdbc, AccessControl accessControl, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, ClassTypeService classTypeService,
-			InstructorQueryService instructorQueryService, AuditLogService auditLogService, Clock clock) {
+			InstructorQueryService instructorQueryService, ClassSessionGenerator classSessionGenerator,
+			NewsService newsService, AuditLogService auditLogService, Clock clock) {
 		this.jdbc = jdbc;
 		this.accessControl = accessControl;
 		this.branchQueryService = branchQueryService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.classTypeService = classTypeService;
 		this.instructorQueryService = instructorQueryService;
+		this.classSessionGenerator = classSessionGenerator;
+		this.newsService = newsService;
 		this.auditLogService = auditLogService;
 		this.clock = clock;
 	}
@@ -125,7 +135,13 @@ public class ClassScheduleService {
 		after.put("validFrom", validFrom.toString());
 		after.put("validUntil", cmd.validUntil() == null ? null : cmd.validUntil().toString());
 		auditLogService.record(actorId, "CLASS_SCHEDULE_CREATED", "class_schedule", id, cmd.branchId(), null, after);
-		return enrich(jdbc.query(SELECT_VIEW + " WHERE s.id = ?", ROW, id)).get(0);
+
+		classSessionGenerator.generateFor(id);
+		ScheduleView view = enrich(jdbc.query(SELECT_VIEW + " WHERE s.id = ?", ROW, id)).get(0);
+		newsService.publishSystemNews(NewsSource.CLASS_OPENED, id, cmd.branchId(), ClassNewsText.title(typeName),
+				ClassNewsText.body(view.dayOfWeek(), view.startTime(), view.branchName(), view.instructorName(),
+						view.capacity(), view.validFrom(), view.validUntil(), today));
+		return view;
 	}
 
 	/** Panel: todos los horarios de una sede (tambien los cancelados), por dia y hora. */
