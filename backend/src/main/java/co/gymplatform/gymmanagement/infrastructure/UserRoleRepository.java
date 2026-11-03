@@ -2,6 +2,7 @@ package co.gymplatform.gymmanagement.infrastructure;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
@@ -28,6 +29,10 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UUID> {
 	boolean existsByUserIdAndRoleCodeAndBranchIdIsNullAndRevokedAtIsNull(UUID userId, String roleCode);
 
 	boolean existsByUserIdAndRoleCodeAndBranchIdAndRevokedAtIsNull(UUID userId, String roleCode, UUID branchId);
+
+	/** La asignacion vigente de un rol en una sede (si existe). */
+	Optional<UserRole> findFirstByUserIdAndRoleCodeAndBranchIdAndRevokedAtIsNull(UUID userId, String roleCode,
+			UUID branchId);
 
 	/**
 	 * Bloquea (SELECT ... FOR UPDATE) las asignaciones vigentes de un rol.

@@ -17,12 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import co.gymplatform.gymmanagement.application.AuthorizationQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService.BranchSummary;
 import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
-import co.gymplatform.gymmanagement.domain.Permissions;
-import co.gymplatform.memberships.application.MembershipStatusService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 
@@ -40,21 +37,18 @@ public class ClassCatalogService {
 	private static final int DAYS_PER_PAGE = 7;
 
 	private final JdbcTemplate jdbc;
-	private final AuthorizationQueryService authorizationQueryService;
-	private final MembershipStatusService membershipStatusService;
+	private final ClassViewerGuard viewerGuard;
 	private final BranchQueryService branchQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final InstructorQueryService instructorQueryService;
 	private final ClassesProperties properties;
 	private final Clock clock;
 
-	public ClassCatalogService(JdbcTemplate jdbc, AuthorizationQueryService authorizationQueryService,
-			MembershipStatusService membershipStatusService, BranchQueryService branchQueryService,
+	public ClassCatalogService(JdbcTemplate jdbc, ClassViewerGuard viewerGuard, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, InstructorQueryService instructorQueryService,
 			ClassesProperties properties, Clock clock) {
 		this.jdbc = jdbc;
-		this.authorizationQueryService = authorizationQueryService;
-		this.membershipStatusService = membershipStatusService;
+		this.viewerGuard = viewerGuard;
 		this.branchQueryService = branchQueryService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.instructorQueryService = instructorQueryService;
@@ -65,7 +59,7 @@ public class ClassCatalogService {
 	/** Sesiones de la sede desde {@code from} (por defecto hoy) durante 7 dias; solo las que no han empezado. */
 	@Transactional(readOnly = true)
 	public List<SessionView> week(UUID viewerId, UUID branchId, LocalDate from) {
-		requireViewer(viewerId);
+		viewerGuard.requireViewer(viewerId);
 		String branchName = activeBranchName(branchId);
 		ZoneId zone = gymSettingsQueryService.gymZone();
 		Instant now = clock.instant();
@@ -101,14 +95,6 @@ public class ClassCatalogService {
 				rows.stream().map(Row::instructorId).filter(id -> id != null).distinct().toList());
 		return rows.stream().map(r -> r.view().withInstructorName(
 				r.instructorId() == null ? null : instructors.get(r.instructorId()))).toList();
-	}
-
-	private void requireViewer(UUID viewerId) {
-		boolean staff = authorizationQueryService.hasPermissionAnywhere(viewerId, Permissions.CLASSES_MANAGE)
-				|| authorizationQueryService.hasPermissionAnywhere(viewerId, Permissions.CLASSES_ATTENDEES_READ);
-		if (!staff) {
-			membershipStatusService.requireActiveMember(viewerId);
-		}
 	}
 
 	private String activeBranchName(UUID branchId) {
