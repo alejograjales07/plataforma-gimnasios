@@ -41,7 +41,7 @@ Este documento resume qué protecciones existen, dónde están y qué queda pend
 | 6 | Rotación del `JWT_SECRET` sin cerrar todas las sesiones (soporte de varias claves) | Antes de producción |
 | 7 | Autenticación en dos pasos (2FA) para cuentas administrativas | Antes de usar datos reales |
 | 8 | Limpieza periódica de tokens y sesiones vencidas | Etapa de tareas programadas |
-| 9 | Texto legal de la política de datos, redactado o validado por Imperial Gym | Antes de usuarios reales |
+| 9 | Texto legal de la política de datos, redactado o validado por el gimnasio | Antes de usuarios reales |
 | 10 | Pruebas de penetración básicas (OWASP ZAP, gratuito) contra un despliegue de demostración | Etapa de preparación de producción |
 
 ## 3. Cómo reportar o revisar

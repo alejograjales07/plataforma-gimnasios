@@ -5,11 +5,11 @@
 
 ## Contexto
 
-El producto se desarrolla para Imperial Gym como primer cliente, pero debe
-poder venderse a otros gimnasios. Requisitos expresados por el dueño del producto:
+El producto se desarrolla tomando un gimnasio real como referencia y posible
+primer cliente, pero debe poder venderse a cualquier gimnasio. Requisitos expresados por el dueño del producto:
 
 - La app debe aparecer en App Store y Play Store **con el nombre y la marca del
-  gimnasio** (por ejemplo, "Imperial Gym"), no con el de una plataforma genérica.
+  gimnasio** (por ejemplo, "Gimnasio Ejemplo"), no con el de una plataforma genérica.
 - Para un nuevo cliente debe bastar con cambiar nombre, logos y configuración;
   sus usuarios y datos deben ser completamente independientes.
 
@@ -44,7 +44,7 @@ Se adopta **una instalación independiente por gimnasio (single-tenant)**:
 - Las diferencias funcionales entre gimnasios se resuelven con **configuración**
   (por ejemplo, activar o desactivar clases personalizadas), nunca con ramas o
   copias del código.
-- Imperial Gym es la primera configuración.
+- El gimnasio de referencia será la primera configuración.
 
 ## Consecuencias
 

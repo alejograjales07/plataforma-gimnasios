@@ -10,7 +10,7 @@
 | Tema | Decisión |
 |---|---|
 | Visibilidad de publicaciones de miembros | **Solo amigos** (y el autor) |
-| Noticias del gimnasio | **Siempre generales**: firmadas como "Imperial Gym" y visibles para **todos los miembros de cualquier sede**. Pueden llevar una sede como etiqueta informativa (por ejemplo, la sede de una clase nueva) |
+| Noticias del gimnasio | **Siempre generales**: firmadas con el nombre del gimnasio y visibles para **todos los miembros de cualquier sede**. Pueden llevar una sede como etiqueta informativa (por ejemplo, la sede de una clase nueva) |
 | Amistades | Entre miembros de **cualquier sede** |
 | Reacciones | **Una sola: "me gusta"**, que las apps muestran con un ícono de **mancuerna** |
 | Comentarios y reacciones en noticias | Permitidos |
@@ -51,7 +51,7 @@ foto). Nunca nombres, correo, teléfono ni documento.
 | `created_at`, `updated_at` | `timestamptz` | |
 
 Reglas:
-- Se firman como **"Imperial Gym"** (nombre del gimnasio en la configuración);
+- Se firman con el **nombre del gimnasio** (configuración de la instalación);
   internamente queda el empleado que publicó (Diseño 02, regla 8, ajustada).
 - **Todos los miembros activos ven todas las noticias**, sin importar su sede o plan.
 - Publica quien tenga `news.publish` (GYM_ADMIN, o BRANCH_ADMIN de alguna sede).

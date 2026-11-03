@@ -91,7 +91,7 @@ gym:
     # Remitente de los correos de la plataforma.
     from: no-responder@gymplatform.local
   classes:
-    # Reglas de clases (Diseno 07, seccion 5). Valores aprobados para Imperial.
+    # Reglas de clases (Diseno 07, seccion 5). Valores por defecto (configurables por instalacion).
     booking-window-days: 7            # las reservas se abren 7 dias antes
     cancel-before-hours: 2            # cancelar una clase grupal hasta 2 horas antes
     max-active-reservations: 3        # reservas futuras por persona

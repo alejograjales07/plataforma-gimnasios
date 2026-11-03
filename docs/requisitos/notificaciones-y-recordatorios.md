@@ -9,7 +9,7 @@
 Avisar a los clientes sobre eventos relevantes, en especial el **vencimiento de
 su mensualidad**. Ejemplo de mensaje:
 
-> "Recuerda que mañana se vence tu mensualidad en IMPERIAL GYM."
+> "Recuerda que mañana se vence tu mensualidad en [NOMBRE DEL GIMNASIO]."
 
 ## 2. Eventos a notificar (preliminar)
 

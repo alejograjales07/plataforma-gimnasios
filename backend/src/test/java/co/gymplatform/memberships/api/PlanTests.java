@@ -138,7 +138,7 @@ class PlanTests {
 		Map<String, Object> plan = mensual();
 		plan.put("code", "TICKETERA_15");
 		plan.put("planType", "VISIT_PACK");
-		plan.put("name", "Ticketera Imperial");
+		plan.put("name", "Ticketera Prueba");
 		plan.put("description", "15 entradas redimibles en 30 días");
 		plan.put("durationUnit", "DAYS");
 		plan.put("durationValue", 30);

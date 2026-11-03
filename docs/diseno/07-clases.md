@@ -9,7 +9,7 @@
 
 | Tema | Decisión |
 |---|---|
-| ¿Qué planes incluyen clases grupales? | **Todos excepto el pase de un día** (Imperial). Lo decide el indicador `includesGroupClasses` de cada plan, guardado en la copia del plan de cada membresía |
+| ¿Qué planes incluyen clases grupales? | **Todos excepto el pase de un día** (gimnasio de referencia). Lo decide el indicador `includesGroupClasses` de cada plan, guardado en la copia del plan de cada membresía |
 | Reservas de clases grupales | Se abren **7 días antes**; se cancelan hasta **2 horas antes**; máximo **3 reservas futuras** por persona; las inasistencias se registran sin sanciones automáticas. Todo configurable |
 | Cobro de clases personalizadas | **Fuera de la app, directamente con el instructor.** La app muestra tarifa y disponibilidad y agenda. Solo ofrecen servicios instructores **aprobados por el gimnasio**. Comisiones y pagos en línea: Etapa 11 |
 | Membresía para clase personalizada | **Sí**, membresía activa con acceso a la sede de la clase |
@@ -102,7 +102,7 @@ REQUESTED ──(instructor confirma)──> CONFIRMED ──(después de la cla
 
 ## 5. Configuración (`gym.classes.*`, por instalación)
 
-| Parámetro | Imperial |
+| Parámetro | Gimnasio de referencia |
 |---|---|
 | `booking-window-days` | 7 |
 | `cancel-before-hours` (grupales) | 2 |
@@ -112,9 +112,30 @@ REQUESTED ──(instructor confirma)──> CONFIRMED ──(después de la cla
 | `slots-ahead-days` | 60 |
 | `rating-window-days` | 30 |
 
-## 6. Pendientes
+## 6. Decisiones tomadas durante la implementación (2026-11-02 y 2026-11-03)
 
-- ¿La Ticketera incluye clases grupales? (por confirmar con Imperial).
+| Tema | Decisión |
+|---|---|
+| Membresía y fecha de la clase | Para reservar (grupal o personalizada) la membresía debe estar **pagada hasta el día de la clase**, contando renovaciones ya pagadas (`MEMBERSHIP_ENDS_BEFORE_CLASS`) |
+| Clase personalizada | Basta membresía vigente con **acceso a la sede**; no exige que el plan incluya clases grupales (se paga aparte). Aplica también al pase de un día, si la clase es dentro de lo pagado |
+| Actividades | Un solo catálogo para todo el gimnasio: cualquier `classes.manage` crea; renombrar o desactivar solo con alcance global |
+| Horario repetido | No se crean dos horarios idénticos (actividad, sede, día y hora) con fechas que se crucen: evita noticias duplicadas por doble clic |
+| Reemplazo de instructor | Se cambia el instructor de **una sesión** (o se deja sin instructor); el reemplazo debe estar aprobado en la sede y pasa a ver la lista de inscritos |
+| Cancelar horario | Cancela las sesiones futuras y sus reservas y **retira la noticia**; una sesión en curso no se toca |
+| Asistencia (grupales) | Se marca desde 30 minutos antes y hasta 7 días después; la marcan el instructor de la sesión y recepción/administración de la sede |
+| Instructores externos | No necesitan membresía (son proveedores): basta cuenta activa y la aprobación del gimnasio. Eligen las sedes en su solicitud y **cada sede decide por separado** |
+| Revocación | Quita el rol en la sede, cancela franjas y reservas personalizadas futuras allí y deja las clases grupales futuras "sin instructor" para asignar reemplazo |
+| Reservas personalizadas | Máximo **3 pendientes** por miembro; el miembro cancela una **solicitud** cuando quiera antes de la clase y una **confirmada** hasta 12 horas antes; el instructor rechaza o cancela con motivo |
+| Solicitudes sin confirmar | Si nadie confirma antes de la hora, se cancelan solas con el motivo "No fue confirmada a tiempo" (tarea cada 10 minutos) |
+| Resultado | El instructor marca `COMPLETED` o `NO_SHOW` desde el inicio y hasta 7 días después; **no se puede cambiar si ya fue calificada** |
+| Calificaciones | Una por clase realizada, hasta 30 días después, **no se puede cambiar**; el promedio se muestra con 3 o más; nadie ve la calificación individual |
+| Identificación pública | Los miembros ven a los instructores por su **alias**; el id interno solo lo ve el personal en el panel |
+
+## 7. Pendientes
+
+- ¿La Ticketera incluye clases grupales? ¿Reservar o asistir descuenta una entrada? (por confirmar con el gimnasio).
+- Contacto entre instructor y miembro para acordar el pago (hoy solo alias y nombre; los datos privados no se comparten).
+- Anular una membresía o desactivar una sede no cancela solas las reservas futuras (Etapa 9).
 - Lista de espera cuando una clase se llena (mejora posterior).
-- Responsabilidad del gimnasio frente a instructores externos (acuerdos, seguros, datos personales): la define Imperial con asesoría legal.
+- Responsabilidad del gimnasio frente a instructores externos (acuerdos, seguros, datos personales): la define el gimnasio con asesoría legal.
 - Notificaciones (clase cancelada, reserva confirmada, recordatorio): Etapa 10.

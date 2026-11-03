@@ -38,7 +38,7 @@ import co.gymplatform.social.domain.NewsSource;
  *
  * - Los administra classes.manage EN LA SEDE: un administrador de sede
  *   solo programa en la suya; el administrador general, en cualquiera.
- * - La hora es la local del gimnasio (America/Bogota para Imperial).
+ * - La hora es la local del gimnasio (por ejemplo, America/Bogota).
  * - El instructor es opcional, pero si se indica debe estar aprobado en esa sede.
  * - Nunca dos horarios identicos vigentes a la vez (evita noticias duplicadas
  *   por un doble clic).

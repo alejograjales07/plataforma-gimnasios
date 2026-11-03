@@ -55,7 +55,7 @@ public class GymSettings {
 	@Column(name = "contact_phone", length = 30)
 	private String contactPhone;
 
-	/** Dias despues del vencimiento en que la membresia sigue activa (V6). Imperial Gym: 0. */
+	/** Dias despues del vencimiento en que la membresia sigue activa (V6). Por defecto 0. */
 	@Column(name = "grace_days", nullable = false)
 	private short graceDays;
 

@@ -1,4 +1,9 @@
-# Cliente piloto – Imperial Gym
+# Gimnasio de referencia (cliente potencial)
+
+> El producto es **genérico**: sirve para cualquier gimnasio. Este documento recoge
+> la investigación de un gimnasio real que se usa como **referencia** de negocio
+> (sedes, planes, precios y horarios) y al que se le podría presentar una propuesta.
+> No es un encargo del gimnasio. Por eso el resto de la documentación no lo nombra.
 
 - **Ciudad:** Armenia, Quindío (Colombia)
 - **Fuente:** publicaciones públicas en Instagram y su página de enlaces (consultadas el 2026-10-26)
@@ -41,7 +46,7 @@ sede (`SELECTED_BRANCHES` con esa sede), sin cambios de código.
 | Semestral | 6 meses | 539.000 | 432.000 | ✅ (+ obsequio) |
 | Anual | 12 meses | 959.000 | 768.000 | ✅ (+ obsequio) |
 | **Plan Ultra** | 1 mes | 120.000 (ambas sedes) | | ✅ + 4 invitados al mes (2 por sede) + obsequio |
-| Ticketera Imperial | 15 entradas en 30 días | 70.000 | | Por confirmar |
+| Ticketera | 15 entradas en 30 días | 70.000 | | Por confirmar |
 
 Todos (salvo el pase de un día) incluyen: acceso total a la sede, máquinas y zona
 de pesas, horarios amplios y apoyo de entrenador; los de un mes o más, además,
@@ -69,12 +74,12 @@ y horarios especiales en **festivos**.
 - Instagram y TikTok.
 - Página de enlaces con: Contáctanos, Comunidad, **Feedback (buzón de sugerencias
   virtual)** y ubicación de cada sede en mapas.
-- **App propia "Imperial Gym 2.0"** (ver sección 5.1).
+- **App propia del gimnasio, versión "2.0"** (ver sección 5.1).
 
 Ideas derivadas (no priorizadas): buzón de sugerencias dentro de la app; botón
 "cómo llegar" por sede que abra el mapa.
 
-### 5.1 App actual "Imperial Gym 2.0" (lanzada a finales de 2025)
+### 5.1 App actual del gimnasio, versión "2.0" (lanzada a finales de 2025)
 
 Fuente: video promocional del gimnasio en TikTok (2025-12-24). Acceso exclusivo
 para miembros activos.
@@ -91,7 +96,7 @@ para miembros activos.
 Indicios técnicos:
 - Los tiquetes consecutivos y el conteo de compras sugieren un **software de
   gestión (caja y clientes)** del que la app es la cara móvil.
-- El selector junto al nombre "Imperial Gym 2.0" sugiere una **plataforma de un
+- El selector junto al nombre de la app sugiere una **plataforma de un
   proveedor** que atiende a varios gimnasios.
 
 No tiene (aparentemente): red social privada, noticias oficiales por sede,
@@ -132,9 +137,16 @@ tacto, como recomendación de protección de datos.
 
 ### 6.2 Preguntas estratégicas (prioritarias, ver ADR 0003)
 
-12. ¿Qué **software** usan para caja y clientes? ¿Quién es el **proveedor** de la app "Imperial Gym 2.0"?
+12. ¿Qué **software** usan para caja y clientes? ¿Quién es el **proveedor** de su app actual?
 13. ¿Cuánto pagan por él? ¿Están satisfechos? ¿Qué le falta?
 14. ¿Permite **exportar datos** o tiene **API** para conectarse con otros sistemas?
 15. ¿Les interesa una **comunidad privada**, **reservas de clases con cupos** y
     **clases personalizadas** con instructores externos?
 16. ¿Cómo manejan hoy los **cupos** de las clases grupales?
+
+### 6.3 Surgidas en la Etapa 8B (clases)
+
+17. **Ticketera y clases:** ¿reservar o asistir a una clase grupal descuenta una entrada?
+18. **Instructor y miembro:** para acordar el pago de una clase personalizada, ¿basta con verse en el
+    gimnasio, o quieren mensajes en la app o compartir el teléfono (con autorización del miembro)?
+19. **Instructores externos:** ¿qué acuerdo firman con el gimnasio (responsabilidad, seguros, datos personales)?

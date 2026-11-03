@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Reglas configurables de clases por instalacion (prefijo "gym.classes",
- * Diseno 07 seccion 5). Si falta un valor se usa el aprobado para Imperial.
+ * Diseno 07 seccion 5). Si falta un valor se usa el valor por defecto.
  */
 @ConfigurationProperties(prefix = "gym.classes")
 public record ClassesProperties(Integer bookingWindowDays, Integer cancelBeforeHours, Integer maxActiveReservations,
