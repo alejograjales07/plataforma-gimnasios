@@ -101,12 +101,26 @@ public class MembershipStatusService {
 	 */
 	@Transactional(readOnly = true)
 	public void requireGroupClassAccess(UUID userId, UUID branchId, LocalDate classDate) {
+		requireClassAccess(userId, branchId, classDate, true);
+	}
+
+	/**
+	 * Para reservar una clase PERSONALIZADA (se paga aparte, con el
+	 * instructor): membresia vigente hoy, con acceso a la sede y pagada al
+	 * menos hasta el dia de la clase. No exige que el plan incluya clases grupales.
+	 */
+	@Transactional(readOnly = true)
+	public void requirePersonalClassAccess(UUID userId, UUID branchId, LocalDate classDate) {
+		requireClassAccess(userId, branchId, classDate, false);
+	}
+
+	private void requireClassAccess(UUID userId, UUID branchId, LocalDate classDate, boolean groupClass) {
 		Evaluation evaluation = evaluate(userId, today());
 		if (!evaluation.isActive()) {
 			throw membershipRequired("Necesitas una membresía vigente para reservar clases.");
 		}
 		Access access = accessOf(evaluation.current());
-		if (!access.includesGroupClasses()) {
+		if (groupClass && !access.includesGroupClasses()) {
 			throw new ForbiddenException("PLAN_EXCLUDES_GROUP_CLASSES", "Plan sin clases grupales",
 					"Tu plan no incluye clases grupales.");
 		}
