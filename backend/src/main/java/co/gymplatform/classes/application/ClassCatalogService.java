@@ -80,7 +80,9 @@ public class ClassCatalogService {
 
 		List<Row> rows = jdbc.query("""
 				SELECT s.id, t.name AS type_name, s.instructor_user_id, s.starts_at, s.ends_at, s.capacity,
-				       s.reserved_count, s.status, s.cancellation_reason
+				       s.reserved_count, s.status, s.cancellation_reason,
+				       EXISTS (SELECT 1 FROM class_reservations r
+				               WHERE r.session_id = s.id AND r.user_id = ? AND r.status = 'BOOKED') AS reserved_by_me
 				FROM class_sessions s JOIN class_types t ON t.id = s.class_type_id
 				WHERE s.branch_id = ? AND s.starts_at >= ? AND s.starts_at >= ? AND s.starts_at < ?
 				ORDER BY s.starts_at, t.name""", (rs, i) -> {
@@ -91,8 +93,9 @@ public class ClassCatalogService {
 					rs.getString("type_name"), branchId, branchName, null, startsAt, endsAt,
 					LocalDate.ofInstant(startsAt, zone), LocalTime.ofInstant(startsAt, zone),
 					(int) Duration.between(startsAt, endsAt).toMinutes(), capacity,
-					capacity - rs.getInt("reserved_count"), rs.getString("status"), rs.getString("cancellation_reason")));
-		}, branchId, Timestamp.from(now), Timestamp.from(fromInstant), Timestamp.from(toInstant));
+					capacity - rs.getInt("reserved_count"), rs.getString("status"), rs.getString("cancellation_reason"),
+					rs.getBoolean("reserved_by_me"), startsAt.minus(Duration.ofDays(properties.bookingWindowDays()))));
+		}, viewerId, branchId, Timestamp.from(now), Timestamp.from(fromInstant), Timestamp.from(toInstant));
 
 		Map<UUID, String> instructors = instructorQueryService.namesOf(
 				rows.stream().map(Row::instructorId).filter(id -> id != null).distinct().toList());
@@ -121,15 +124,18 @@ public class ClassCatalogService {
 	 * Una sesion en la seccion Clases. date y startTime: hora local del
 	 * gimnasio (lo que se muestra); startsAt y endsAt: instantes exactos.
 	 * Del instructor solo se envia el nombre que se muestra.
+	 * reservedByMe: quien consulta ya tiene cupo. bookingOpensAt: desde cuando se puede reservar.
 	 */
 	public record SessionView(UUID id, String classTypeName, UUID branchId, String branchName,
 			String instructorName, Instant startsAt,
 			Instant endsAt, LocalDate date, @JsonFormat(pattern = "HH:mm") LocalTime startTime, int durationMinutes,
-			int capacity, int availableSpots, String status, String cancellationReason) {
+			int capacity, int availableSpots, String status, String cancellationReason, boolean reservedByMe,
+			Instant bookingOpensAt) {
 
 		SessionView withInstructorName(String name) {
 			return new SessionView(id, classTypeName, branchId, branchName, name, startsAt, endsAt, date,
-					startTime, durationMinutes, capacity, availableSpots, status, cancellationReason);
+					startTime, durationMinutes, capacity, availableSpots, status, cancellationReason, reservedByMe,
+					bookingOpensAt);
 		}
 
 	}
