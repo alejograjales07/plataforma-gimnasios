@@ -90,3 +90,14 @@ gym:
   mail:
     # Remitente de los correos de la plataforma.
     from: no-responder@gymplatform.local
+  classes:
+    # Reglas de clases (Diseno 07, seccion 5). Valores por defecto (configurables por instalacion).
+    booking-window-days: 7            # las reservas se abren 7 dias antes
+    cancel-before-hours: 2            # cancelar una clase grupal hasta 2 horas antes
+    max-active-reservations: 3        # reservas futuras por persona
+    sessions-ahead-weeks: 2           # sesiones generadas por adelantado
+    personal-cancel-before-hours: 12  # cancelar una clase personalizada hasta 12 horas antes
+    slots-ahead-days: 60              # franjas de instructores hasta 60 dias adelante
+    rating-window-days: 30            # calificar hasta 30 dias despues de la clase
+    # Generacion automatica de sesiones (al arrancar y a diario a las 00:10).
+    scheduler-enabled: true

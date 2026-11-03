@@ -7,8 +7,10 @@ su nombre y marca en las tiendas, backend y base de datos independientes. Todas
 las instalaciones se generan desde **el mismo código** con una configuración de
 marca por cliente (ver [ADR 0002](docs/decisiones/0002-instalacion-por-gimnasio.md)).
 
-**Cliente piloto previsto:** Imperial Gym (solo con datos ficticios hasta contar
-con autorización formal y controles de protección de datos).
+**Gimnasio de referencia:** un gimnasio real de Armenia (Quindío) sirve como
+referencia de negocio y posible primer cliente; el producto es genérico y se puede
+ofrecer a cualquier gimnasio. Solo datos ficticios hasta contar con autorización
+formal y controles de protección de datos.
 
 ## Estado actual
 
@@ -23,7 +25,7 @@ con autorización formal y controles de protección de datos).
 | 6 | Autenticación y autorización | Completada |
 | 7 | Membresías y acceso | Completada |
 | 8 | Noticias y red social | Completada |
-| 8B | Clases y clases personalizadas | Pendiente (etapa agregada) |
+| 8B | Clases y clases personalizadas | Completada |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -33,7 +35,7 @@ El plan completo de etapas está en las instrucciones del proyecto.
 - Un gimnasio puede tener **varias sedes** dentro de su instalación.
 - **Regla de oro:** un solo código para todos los clientes. Nada específico de
   un gimnasio (nombre, logo, colores, identificadores de app) se escribe en el
-  código; todo va en configuración. Imperial Gym es la primera configuración.
+  código; todo va en configuración. El gimnasio de referencia será la primera configuración.
 
 ## Arquitectura
 
@@ -52,7 +54,7 @@ GYM/
 │   ├── mobile/       App Expo / React Native (pendiente, Etapa 12)
 │   └── web/          Next.js: web de usuarios + panel /admin (pendiente, Etapa 13)
 └── docs/
-    ├── clientes/     Información de clientes (Imperial Gym)
+    ├── clientes/     Gimnasio de referencia (investigación de negocio)
     ├── decisiones/   Registro de decisiones técnicas (ADR)
     ├── diseno/       Diseños técnicos por módulo
     ├── requisitos/   Requisitos funcionales detallados
@@ -180,6 +182,24 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /api/v1/admin/news` | Noticias para el panel, también las retiradas | Permiso `news.publish` |
 | `POST /api/v1/admin/news` | Publicar noticia (`title`, `body`, `branchId` opcional como etiqueta); 20 por día por cuenta | Permiso `news.publish` (BRANCH_ADMIN solo etiqueta su sede) |
 | `POST /api/v1/admin/news/{id}/withdraw` | Retirar con motivo | GYM_ADMIN: cualquiera; BRANCH_ADMIN: las suyas |
+| `GET /api/v1/classes?branchId=[&from=]` | Clases de una sede durante 7 días: cupos libres, instructor, canceladas con motivo, si ya reservé | Miembro activo o personal de clases |
+| `POST /api/v1/classes/sessions/{id}/reservations` | Reservar cupo (plan con clases grupales y acceso a la sede; máx. 3 futuras; 7 días antes) | Miembro activo |
+| `GET /api/v1/me/class-reservations` · `POST …/{id}/cancel` | Mis reservas (también las que canceló el gimnasio); cancelar hasta 2 horas antes | Con sesión |
+| `GET /api/v1/staff/class-sessions/{id}/attendees` | Inscritos (alias y nombre) | Instructor de la sesión, recepción o administración de la sede |
+| `POST /api/v1/staff/class-reservations/{id}/attendance` | Marcar `ATTENDED` / `NO_SHOW` | Igual que la lista de inscritos |
+| `GET` · `POST /api/v1/admin/class-types` · `PUT …/{id}` · `…/{id}/deactivate` · `/activate` | Actividades (crear: cualquier `classes.manage`; cambiar o desactivar: global) | Permiso `classes.manage` |
+| `GET /api/v1/admin/class-schedules?branchId=` · `POST /api/v1/admin/class-schedules` | Horarios semanales; al crear se generan las sesiones de 2 semanas y la noticia "Nueva clase" | Permiso `classes.manage` en la sede |
+| `POST /api/v1/admin/class-schedules/{id}/cancel` | Cancelar horario: sesiones futuras, reservas y noticia (con motivo) | Permiso `classes.manage` en la sede |
+| `POST /api/v1/admin/class-sessions/{id}/cancel` · `PUT …/{id}/instructor` | Cancelar una sesión (con motivo) o cambiar su instructor | Permiso `classes.manage` en la sede |
+| `GET /api/v1/instructors?branchId=` | Instructores aprobados de la sede (alias, tipo, especialidades, promedio desde 3 calificaciones) | Miembro activo o personal de clases |
+| `GET /api/v1/instructors/{alias}/slots[?branchId=]` | Franjas libres de un instructor, con tarifa y aviso de pago directo | Miembro activo o personal de clases |
+| `POST /api/v1/me/instructor-applications` · `GET /api/v1/me/instructor` · `PATCH /api/v1/me/instructor-profile` | Solicitar ser instructor externo por sedes; mi estado y perfil | Con sesión |
+| `POST /api/v1/admin/instructors` | Alta directa de un instructor interno (aprobado en la sede) | Permiso `instructors.authorize` en la sede |
+| `GET /api/v1/admin/instructor-authorizations?branchId=[&status=]` · `POST …/{id}/approve` · `/reject` · `/revoke` | Solicitudes y decisiones (rechazar y revocar con motivo) | Permiso `instructors.authorize` en la sede; nunca sobre sí mismo |
+| `GET` · `POST /api/v1/me/instructor-slots` · `POST …/{id}/cancel` | Mi agenda de franjas; publicar (15 min a 4 h, hasta 60 días) y cancelar franjas libres | Instructor aprobado en la sede |
+| `POST /api/v1/instructor-slots/{slotId}/bookings` | Solicitar una clase personalizada (acceso a la sede; máx. 3 pendientes) | Miembro activo |
+| `GET /api/v1/me/personal-bookings` · `POST …/{id}/cancel` · `POST …/{id}/rating` | Mis clases personalizadas; cancelar; calificar de 1 a 5 mancuernas (una vez, sin cambios) | Con sesión |
+| `GET /api/v1/me/instructor-bookings` · `POST …/{id}/confirm` · `/cancel` · `/outcome` | Agenda del instructor: confirmar, rechazar o cancelar (con motivo) y marcar `COMPLETED` / `NO_SHOW` | Instructor de la reserva |
 | `GET /api/v1/me/sessions` | Mis sesiones abiertas (dispositivos) | Con sesión |
 | `DELETE /api/v1/me/sessions/{id}` | Cerrar una de mis sesiones | Con sesión |
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
@@ -243,9 +263,11 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 04 – Autenticación y sesiones](docs/diseno/04-autenticacion.md)
 - [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
 - [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
-- [Cliente piloto – Imperial Gym](docs/clientes/imperial-gym.md)
+- [Diseño 07 – Clases grupales y clases personalizadas](docs/diseno/07-clases.md)
+- [Gimnasio de referencia](docs/clientes/gimnasio-de-referencia.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
 - [Seguridad – Revisión de la Etapa 6](docs/seguridad/revision-etapa-6.md)
 - [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)
 - [Seguridad – Revisión de la Etapa 8](docs/seguridad/revision-etapa-8.md)
+- [Seguridad – Revisión de la Etapa 8B](docs/seguridad/revision-etapa-8b.md)

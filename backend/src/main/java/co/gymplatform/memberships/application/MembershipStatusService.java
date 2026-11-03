@@ -93,6 +93,46 @@ public class MembershipStatusService {
 		}
 	}
 
+	/**
+	 * Para reservar una clase grupal (Diseno 07, seccion 2.2): membresia
+	 * vigente HOY, cuyo plan incluya clases grupales y de acceso a la sede,
+	 * y pagada (contando renovaciones) al menos hasta el dia de la clase.
+	 * Se usa la COPIA del plan guardada al vender, no el plan actual.
+	 */
+	@Transactional(readOnly = true)
+	public void requireGroupClassAccess(UUID userId, UUID branchId, LocalDate classDate) {
+		requireClassAccess(userId, branchId, classDate, true);
+	}
+
+	/**
+	 * Para reservar una clase PERSONALIZADA (se paga aparte, con el
+	 * instructor): membresia vigente hoy, con acceso a la sede y pagada al
+	 * menos hasta el dia de la clase. No exige que el plan incluya clases grupales.
+	 */
+	@Transactional(readOnly = true)
+	public void requirePersonalClassAccess(UUID userId, UUID branchId, LocalDate classDate) {
+		requireClassAccess(userId, branchId, classDate, false);
+	}
+
+	private void requireClassAccess(UUID userId, UUID branchId, LocalDate classDate, boolean groupClass) {
+		Evaluation evaluation = evaluate(userId, today());
+		if (!evaluation.isActive()) {
+			throw membershipRequired("Necesitas una membresía vigente para reservar clases.");
+		}
+		Access access = accessOf(evaluation.current());
+		if (groupClass && !access.includesGroupClasses()) {
+			throw new ForbiddenException("PLAN_EXCLUDES_GROUP_CLASSES", "Plan sin clases grupales",
+					"Tu plan no incluye clases grupales.");
+		}
+		if (access.branchAccess() != BranchAccess.ALL_BRANCHES && !access.branchIds().contains(branchId)) {
+			throw membershipRequired("Tu plan no incluye esta sede.");
+		}
+		if (evaluation.paidThrough() == null || evaluation.paidThrough().isBefore(classDate)) {
+			throw new ForbiddenException("MEMBERSHIP_ENDS_BEFORE_CLASS", "Membresía por vencer",
+					"Tu membresía vence antes de esta clase. Renuévala para poder reservarla.");
+		}
+	}
+
 	/** Lo que ve el propio cliente en la app. */
 	@Transactional(readOnly = true)
 	public MyMembership describe(UUID userId) {

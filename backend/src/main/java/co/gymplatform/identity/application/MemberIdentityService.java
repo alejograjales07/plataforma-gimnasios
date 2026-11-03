@@ -2,7 +2,10 @@ package co.gymplatform.identity.application;
 
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -72,6 +75,24 @@ public class MemberIdentityService {
 				.orElse(false);
 	}
 
+	/**
+	 * Alias y nombre completo de varias personas, para listas de trabajo del
+	 * personal (por ejemplo, los inscritos de una clase). Nunca documento,
+	 * telefono ni correo (Diseno 02, regla 7). El permiso lo exige quien llama.
+	 */
+	@Transactional(readOnly = true)
+	public Map<UUID, RosterName> rosterNamesOf(Collection<UUID> userIds) {
+		Map<UUID, RosterName> names = new HashMap<>();
+		if (userIds.isEmpty()) {
+			return names;
+		}
+		Map<UUID, String> aliases = new HashMap<>();
+		profileRepository.findAllById(userIds).forEach(p -> aliases.put(p.getUserId(), p.getAlias()));
+		privateDataRepository.findAllById(userIds).forEach(d -> names.put(d.getUserId(),
+				new RosterName(aliases.get(d.getUserId()), d.getFirstNames() + " " + d.getLastNames())));
+		return names;
+	}
+
 	static String normalizeDocument(String number) {
 		return number.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
 	}
@@ -94,6 +115,9 @@ public class MemberIdentityService {
 	 * nombres (para comparar con el documento fisico), tipo de documento y
 	 * sus 3 ultimos caracteres. Nunca el numero completo.
 	 */
+	public record RosterName(String alias, String fullName) {
+	}
+
 	public record MemberCandidate(UUID userId, String alias, boolean accountActive, String firstNames,
 			String lastNames, DocumentType documentType, String documentLastDigits) {
 	}

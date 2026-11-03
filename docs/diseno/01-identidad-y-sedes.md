@@ -32,7 +32,7 @@ Un único registro por instalación.
 | Columna | Tipo | Reglas |
 |---|---|---|
 | `id` | `smallint` | PK, siempre `1` (`CHECK (id = 1)`) para garantizar un solo registro |
-| `name` | `varchar(120)` | Obligatorio. Nombre comercial ("Imperial Gym") |
+| `name` | `varchar(120)` | Obligatorio. Nombre comercial (por ejemplo, "Gimnasio Ejemplo") |
 | `legal_name` | `varchar(200)` | Opcional. Razón social |
 | `tax_id` | `varchar(30)` | Opcional. NIT |
 | `timezone` | `varchar(50)` | Obligatorio. Por defecto `America/Bogota` |

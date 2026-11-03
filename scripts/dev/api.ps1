@@ -9,6 +9,8 @@
 #   Llamar Post /api/v1/admin/plans @{ code="X"; ... }
 #
 # El token de acceso dura 15 minutos: si aparece HTTP 401, vuelve a Entrar.
+# Para rutas publicas (registro, verificar correo) usa Salir antes: un token
+# VENCIDO se rechaza incluso en las rutas que no exigen sesion.
 # =====================================================================
 
 $global:ApiBase = "http://localhost:8081"
@@ -29,6 +31,12 @@ function Entrar([string]$email) {
     $global:h = $null
     "No se pudo iniciar sesion: HTTP " + $_.Exception.Response.StatusCode.value__ + " (la sesion anterior se cerro en esta ventana)"
   }
+}
+
+# Cierra la sesion de esta ventana (borra el token guardado).
+function Salir {
+  $global:h = $null
+  "Sesion cerrada en esta ventana."
 }
 
 # Devuelve "OK -> {json}" o "HTTP <codigo> -> {error}". Con -Objeto devuelve
@@ -55,4 +63,4 @@ function Llamar([string]$metodo, [string]$ruta, $datos, [switch]$Objeto) {
   }
 }
 
-"Funciones listas: Entrar <correo>, Llamar <Metodo> <ruta> [datos] [-Objeto]"
+"Funciones listas: Entrar <correo>, Salir, Llamar <Metodo> <ruta> [datos] [-Objeto]"

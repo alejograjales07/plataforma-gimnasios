@@ -5,7 +5,7 @@
   ver la sección 13 para lo que cambió al implementarlo.
 - **Módulo:** `memberships`
 - **Decisiones relacionadas:** ADR 0002, Diseño 01, Diseño 02
-- **Referencia de negocio:** `docs/clientes/imperial-gym.md`
+- **Referencia de negocio:** `docs/clientes/gimnasio-de-referencia.md`
 
 ## 1. Conceptos
 
@@ -208,7 +208,7 @@ Reglas:
 
 ## 12. Pendientes
 
-Ver la sección "Preguntas pendientes" en `docs/clientes/imperial-gym.md`.
+Ver la sección "Preguntas pendientes" en `docs/clientes/gimnasio-de-referencia.md`.
 
 ## 13. Ajustes al implementar (2026-10-31, Etapa 7)
 
