@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -18,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import co.gymplatform.classes.application.InstructorRatingService;
+import co.gymplatform.classes.application.InstructorRatingService.RatingResult;
 import co.gymplatform.classes.application.PersonalBookingService;
 import co.gymplatform.classes.application.PersonalBookingService.InstructorBooking;
 import co.gymplatform.classes.application.PersonalBookingService.MemberBooking;
@@ -28,9 +32,11 @@ import co.gymplatform.identity.application.AuthenticatedUser;
 public class PersonalBookingController {
 
 	private final PersonalBookingService bookingService;
+	private final InstructorRatingService ratingService;
 
-	public PersonalBookingController(PersonalBookingService bookingService) {
+	public PersonalBookingController(PersonalBookingService bookingService, InstructorRatingService ratingService) {
 		this.bookingService = bookingService;
+		this.ratingService = ratingService;
 	}
 
 	// ------------------------------------------------------------ miembro
@@ -50,6 +56,14 @@ public class PersonalBookingController {
 	@PostMapping("/api/v1/me/personal-bookings/{id}/cancel")
 	public MemberBooking cancel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
 		return bookingService.cancelByMember(user.userId(), id);
+	}
+
+	/** Calificar una clase realizada: de 1 a 5 mancuernas, una sola vez. */
+	@PostMapping("/api/v1/me/personal-bookings/{id}/rating")
+	@ResponseStatus(HttpStatus.CREATED)
+	public RatingResult rate(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@Valid @RequestBody RatingRequest request) {
+		return ratingService.rate(user.userId(), id, request.score());
 	}
 
 	// --------------------------------------------------------- instructor
@@ -76,6 +90,13 @@ public class PersonalBookingController {
 	public InstructorBooking outcome(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
 			@Valid @RequestBody OutcomeRequest request) {
 		return bookingService.markOutcome(user.userId(), id, request.outcome());
+	}
+
+	public record RatingRequest(
+			@NotNull(message = "Indica la calificación")
+			@Min(value = 1, message = "La calificación va de 1 a 5 mancuernas")
+			@Max(value = 5, message = "La calificación va de 1 a 5 mancuernas")
+			Integer score) {
 	}
 
 	public record ReasonRequest(

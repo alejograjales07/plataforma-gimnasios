@@ -57,10 +57,11 @@ public class PersonalBookingService {
 	private static final String SELECT_VIEW = """
 			SELECT b.id, b.slot_id, b.member_id, b.instructor_user_id, b.price_cop_snapshot, b.status,
 			       b.cancellation_reason, b.created_at, s.branch_id, s.starts_at, s.ends_at,
-			       p.instructor_type, p.display_name
+			       p.instructor_type, p.display_name, r.score AS my_rating
 			FROM personal_bookings b
 			JOIN instructor_slots s ON s.id = b.slot_id
 			JOIN instructor_profiles p ON p.user_id = b.instructor_user_id
+			LEFT JOIN instructor_ratings r ON r.booking_id = b.id
 			""";
 
 	private final JdbcTemplate jdbc;
@@ -323,6 +324,8 @@ public class PersonalBookingService {
 		Map<UUID, String> aliases = accountQueryService
 				.aliasesOf(rows.stream().map(Row::instructorId).distinct().toList());
 		Duration cancelWindow = Duration.ofHours(properties.personalCancelBeforeHours());
+		Duration ratingWindow = Duration.ofDays(properties.ratingWindowDays());
+		Instant now = clock.instant();
 		return rows.stream().map(r -> {
 			String alias = aliases.get(r.instructorId());
 			Instant cancellableUntil = switch (r.status()) {
@@ -330,12 +333,14 @@ public class PersonalBookingService {
 				case "CONFIRMED" -> r.startsAt().minus(cancelWindow);
 				default -> null;
 			};
+			boolean canRate = "COMPLETED".equals(r.status()) && r.myRating() == null
+					&& !now.isAfter(r.endsAt().plus(ratingWindow));
 			return new MemberBooking(r.id(), r.slotId(), alias, r.displayName() == null ? alias : r.displayName(),
 					"EXTERNAL".equals(r.instructorType()) ? "Instructor externo" : "Instructor del gimnasio",
 					r.branchId(), branches.get(r.branchId()), LocalDate.ofInstant(r.startsAt(), zone),
 					LocalTime.ofInstant(r.startsAt(), zone), (int) Duration.between(r.startsAt(), r.endsAt()).toMinutes(),
 					r.startsAt(), r.priceCop(), r.status(), r.cancellationReason(), cancellableUntil,
-					InstructorSlotService.PAYMENT_NOTICE, r.createdAt());
+					InstructorSlotService.PAYMENT_NOTICE, r.createdAt(), r.myRating(), canRate);
 		}).toList();
 	}
 
@@ -364,7 +369,8 @@ public class PersonalBookingService {
 			rs.getObject("instructor_user_id", UUID.class), rs.getLong("price_cop_snapshot"), rs.getString("status"),
 			rs.getString("cancellation_reason"), rs.getTimestamp("created_at").toInstant(),
 			rs.getObject("branch_id", UUID.class), rs.getTimestamp("starts_at").toInstant(),
-			rs.getTimestamp("ends_at").toInstant(), rs.getString("instructor_type"), rs.getString("display_name"));
+			rs.getTimestamp("ends_at").toInstant(), rs.getString("instructor_type"), rs.getString("display_name"),
+			rs.getObject("my_rating") == null ? null : rs.getInt("my_rating"));
 
 	private static ResourceNotFoundException slotNotFound() {
 		return new ResourceNotFoundException("SLOT_NOT_FOUND", "Franja no encontrada",
@@ -379,7 +385,7 @@ public class PersonalBookingService {
 	/** Uso interno: los ids de las personas nunca salen en las respuestas. */
 	private record Row(UUID id, UUID slotId, UUID memberId, UUID instructorId, long priceCop, String status,
 			String cancellationReason, Instant createdAt, UUID branchId, Instant startsAt, Instant endsAt,
-			String instructorType, String instructorDisplayName) {
+			String instructorType, String instructorDisplayName, Integer myRating) {
 
 		String displayName() {
 			return instructorDisplayName;
@@ -390,12 +396,13 @@ public class PersonalBookingService {
 	/**
 	 * Lo que ve el miembro. cancellableUntil: ultimo momento para cancelar
 	 * (nulo si ya no esta activa). paymentNotice: el pago es con el instructor.
+	 * myRating: mi calificacion (1-5) o nulo; canRate: aun puedo calificarla.
 	 */
 	public record MemberBooking(UUID id, UUID slotId, String instructorAlias, String instructorName,
 			String instructorTypeLabel, UUID branchId, String branchName, LocalDate date,
 			@JsonFormat(pattern = "HH:mm") LocalTime startTime, int durationMinutes, Instant startsAt, long priceCop,
 			String status, String cancellationReason, Instant cancellableUntil, String paymentNotice,
-			Instant requestedAt) {
+			Instant requestedAt, Integer myRating, boolean canRate) {
 	}
 
 	/** Lo que ve el instructor: alias y nombre del miembro, nunca documento ni telefono. */

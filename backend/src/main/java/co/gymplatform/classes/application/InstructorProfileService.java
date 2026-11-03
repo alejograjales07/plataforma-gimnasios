@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.classes.application.InstructorAuthorizationService.InstructorProfileText;
+import co.gymplatform.classes.application.InstructorRatingService.RatingSummary;
 import co.gymplatform.gymmanagement.application.BranchQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService.BranchSummary;
 import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
@@ -55,18 +56,21 @@ public class InstructorProfileService {
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final AccountQueryService accountQueryService;
 	private final ClassViewerGuard viewerGuard;
+	private final InstructorRatingService ratingService;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
 
 	public InstructorProfileService(JdbcTemplate jdbc, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, AccountQueryService accountQueryService,
-			ClassViewerGuard viewerGuard, AuditLogService auditLogService, Clock clock) {
+			ClassViewerGuard viewerGuard, InstructorRatingService ratingService, AuditLogService auditLogService,
+			Clock clock) {
 		this.jdbc = jdbc;
 		this.named = new NamedParameterJdbcTemplate(jdbc);
 		this.branchQueryService = branchQueryService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.accountQueryService = accountQueryService;
 		this.viewerGuard = viewerGuard;
+		this.ratingService = ratingService;
 		this.auditLogService = auditLogService;
 		this.clock = clock;
 	}
@@ -157,7 +161,8 @@ public class InstructorProfileService {
 		branches.sort((a, b) -> String.valueOf(a.branchName()).compareToIgnoreCase(String.valueOf(b.branchName())));
 		Map<String, Object> p = profile.get(0);
 		return new MyInstructor((String) p.get("instructor_type"), (String) p.get("display_name"),
-				(String) p.get("specialties"), (String) p.get("professional_bio"), branches);
+				(String) p.get("specialties"), (String) p.get("professional_bio"), branches,
+				ratingService.summaryOf(userId));
 	}
 
 	@Transactional
@@ -197,6 +202,7 @@ public class InstructorProfileService {
 		List<UUID> ids = rows.stream().map(r -> (UUID) r.get("user_id")).toList();
 		Map<UUID, String> aliases = accountQueryService.aliasesOf(ids);
 		Map<UUID, List<String>> branchesOf = approvedBranchNames(ids);
+		Map<UUID, RatingSummary> ratings = ratingService.summariesOf(ids);
 		return rows.stream().map(r -> {
 			UUID id = (UUID) r.get("user_id");
 			String type = (String) r.get("instructor_type");
@@ -204,7 +210,8 @@ public class InstructorProfileService {
 			String display = r.get("display_name") == null ? alias : (String) r.get("display_name");
 			return new DirectoryEntry(alias, display, type,
 					"EXTERNAL".equals(type) ? "Instructor externo" : "Instructor del gimnasio",
-					(String) r.get("specialties"), (String) r.get("professional_bio"), branchesOf.getOrDefault(id, List.of()));
+					(String) r.get("specialties"), (String) r.get("professional_bio"), branchesOf.getOrDefault(id, List.of()),
+					ratings.get(id));
 		}).filter(e -> e.alias() != null)
 				.sorted((a, b) -> a.displayName().compareToIgnoreCase(b.displayName())).toList();
 	}
@@ -255,13 +262,17 @@ public class InstructorProfileService {
 			Instant decidedAt) {
 	}
 
+	/** rating: mi promedio (nulo hasta tener al menos 3 calificaciones). Nunca el detalle por clase. */
 	public record MyInstructor(String instructorType, String displayName, String specialties, String bio,
-			List<MyBranchStatus> branches) {
+			List<MyBranchStatus> branches, RatingSummary rating) {
 	}
 
-	/** Lo que ve un miembro. alias = identificador publico (para ver sus horarios en la Tarea 8B.7). */
+	/**
+	 * Lo que ve un miembro. alias = identificador publico (para ver sus franjas).
+	 * rating: promedio de mancuernas, nulo hasta tener al menos 3 calificaciones.
+	 */
 	public record DirectoryEntry(String alias, String displayName, String instructorType, String typeLabel,
-			String specialties, String bio, List<String> branches) {
+			String specialties, String bio, List<String> branches, RatingSummary rating) {
 	}
 
 }

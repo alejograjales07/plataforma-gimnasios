@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import co.gymplatform.classes.application.InstructorRatingService.RatingSummary;
 import co.gymplatform.gymmanagement.application.AuthorizationQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService;
 import co.gymplatform.gymmanagement.application.BranchQueryService.BranchSummary;
@@ -64,13 +65,15 @@ public class InstructorSlotService {
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final ProfileService profileService;
 	private final ClassViewerGuard viewerGuard;
+	private final InstructorRatingService ratingService;
 	private final ClassesProperties properties;
 	private final Clock clock;
 
 	public InstructorSlotService(JdbcTemplate jdbc, AuthorizationQueryService authorizationQueryService,
 			InstructorQueryService instructorQueryService, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, ProfileService profileService,
-			ClassViewerGuard viewerGuard, ClassesProperties properties, Clock clock) {
+			ClassViewerGuard viewerGuard, InstructorRatingService ratingService, ClassesProperties properties,
+			Clock clock) {
 		this.jdbc = jdbc;
 		this.authorizationQueryService = authorizationQueryService;
 		this.instructorQueryService = instructorQueryService;
@@ -78,6 +81,7 @@ public class InstructorSlotService {
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.profileService = profileService;
 		this.viewerGuard = viewerGuard;
+		this.ratingService = ratingService;
 		this.properties = properties;
 		this.clock = clock;
 	}
@@ -196,8 +200,8 @@ public class InstructorSlotService {
 		String display = profile.get(0).get("display_name") == null ? alias.strip().toLowerCase(Locale.ROOT)
 				: (String) profile.get(0).get("display_name");
 		return new InstructorAvailability(alias.strip().toLowerCase(Locale.ROOT), display, type,
-				"EXTERNAL".equals(type) ? "Instructor externo" : "Instructor del gimnasio", PAYMENT_NOTICE,
-				slots.stream().map(SlotView::toPublic).toList());
+				"EXTERNAL".equals(type) ? "Instructor externo" : "Instructor del gimnasio",
+				ratingService.summaryOf(instructorId), PAYMENT_NOTICE, slots.stream().map(SlotView::toPublic).toList());
 	}
 
 	// ---------------------------------------------------------------- ayudas
@@ -262,8 +266,9 @@ public class InstructorSlotService {
 			String notes) {
 	}
 
+	/** rating: promedio de mancuernas, nulo hasta tener al menos 3 calificaciones. */
 	public record InstructorAvailability(String alias, String displayName, String instructorType, String typeLabel,
-			String paymentNotice, List<PublicSlot> slots) {
+			RatingSummary rating, String paymentNotice, List<PublicSlot> slots) {
 	}
 
 }
