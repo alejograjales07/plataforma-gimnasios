@@ -147,10 +147,14 @@ public class ClassReservationService {
 		return find(userId, reservationId);
 	}
 
-	/** Mis proximas clases reservadas (las que aun no terminan), de la mas cercana a la mas lejana. */
+	/**
+	 * Mis proximas clases (las que aun no terminan), de la mas cercana a la mas
+	 * lejana: las reservadas y las que cancelo el gimnasio, con su motivo.
+	 */
 	@Transactional(readOnly = true)
 	public List<ReservationView> upcoming(UUID userId) {
-		return query("r.user_id = ? AND r.status = 'BOOKED' AND s.ends_at > ?", userId, Timestamp.from(clock.instant()));
+		return query("r.user_id = ? AND r.status IN ('BOOKED', 'CANCELLED_BY_GYM') AND s.ends_at > ?", userId,
+				Timestamp.from(clock.instant()));
 	}
 
 	private ReservationView find(UUID userId, UUID reservationId) {

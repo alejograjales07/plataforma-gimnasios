@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import co.gymplatform.classes.application.ClassSessionAdminService.Cancelled;
 import co.gymplatform.classes.domain.ClassNewsText;
 import co.gymplatform.gymmanagement.application.AccessControl;
 import co.gymplatform.gymmanagement.application.BranchQueryService;
@@ -60,6 +61,7 @@ public class ClassScheduleService {
 	private final ClassTypeService classTypeService;
 	private final InstructorQueryService instructorQueryService;
 	private final ClassSessionGenerator classSessionGenerator;
+	private final ClassSessionAdminService classSessionAdminService;
 	private final NewsService newsService;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
@@ -67,7 +69,8 @@ public class ClassScheduleService {
 	public ClassScheduleService(JdbcTemplate jdbc, AccessControl accessControl, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, ClassTypeService classTypeService,
 			InstructorQueryService instructorQueryService, ClassSessionGenerator classSessionGenerator,
-			NewsService newsService, AuditLogService auditLogService, Clock clock) {
+			ClassSessionAdminService classSessionAdminService, NewsService newsService,
+			AuditLogService auditLogService, Clock clock) {
 		this.jdbc = jdbc;
 		this.accessControl = accessControl;
 		this.branchQueryService = branchQueryService;
@@ -75,6 +78,7 @@ public class ClassScheduleService {
 		this.classTypeService = classTypeService;
 		this.instructorQueryService = instructorQueryService;
 		this.classSessionGenerator = classSessionGenerator;
+		this.classSessionAdminService = classSessionAdminService;
 		this.newsService = newsService;
 		this.auditLogService = auditLogService;
 		this.clock = clock;
@@ -144,6 +148,42 @@ public class ClassScheduleService {
 		return view;
 	}
 
+	/**
+	 * Cancela un horario completo (la clase deja de dictarse): no genera mas
+	 * sesiones, se cancelan sus sesiones futuras con sus reservas y se retira
+	 * la noticia "Nueva clase". Una sesion que ya empezo se deja como esta.
+	 */
+	@Transactional
+	public ScheduleCancellation cancel(UUID actorId, UUID scheduleId, String reason) {
+		List<Map<String, Object>> found = jdbc.queryForList(
+				"SELECT branch_id, status FROM class_schedules WHERE id = ? FOR UPDATE", scheduleId);
+		if (found.isEmpty()) {
+			throw new ResourceNotFoundException("SCHEDULE_NOT_FOUND", "Horario no encontrado",
+					"No existe un horario con ese identificador.");
+		}
+		UUID branchId = (UUID) found.get(0).get("branch_id");
+		accessControl.requireInBranch(actorId, Permissions.CLASSES_MANAGE, branchId);
+		if ("CANCELLED".equals(found.get(0).get("status"))) {
+			throw new ConflictException("SCHEDULE_CANCELLED", "Horario cancelado", "Este horario ya estaba cancelado.");
+		}
+		String cleanReason = ClassSessionAdminService.requireReason(reason);
+		Instant now = clock.instant();
+		jdbc.update("""
+				UPDATE class_schedules SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?,
+				                           cancellation_reason = ?, updated_at = ?
+				WHERE id = ?""", Timestamp.from(now), actorId, cleanReason, Timestamp.from(now), scheduleId);
+		Cancelled cancelled = classSessionAdminService.cancelFutureSessionsOf(scheduleId, actorId, cleanReason, now);
+		newsService.withdrawSystemNews(NewsSource.CLASS_OPENED, scheduleId, cleanReason);
+
+		Map<String, Object> after = new LinkedHashMap<>();
+		after.put("reason", cleanReason);
+		after.put("cancelledSessions", cancelled.sessions());
+		after.put("cancelledReservations", cancelled.reservations());
+		auditLogService.record(actorId, "CLASS_SCHEDULE_CANCELLED", "class_schedule", scheduleId, branchId, null, after);
+		return new ScheduleCancellation(enrich(jdbc.query(SELECT_VIEW + " WHERE s.id = ?", ROW, scheduleId)).get(0),
+				cancelled.sessions(), cancelled.reservations());
+	}
+
 	/** Panel: todos los horarios de una sede (tambien los cancelados), por dia y hora. */
 	@Transactional(readOnly = true)
 	public List<ScheduleView> listByBranch(UUID actorId, UUID branchId) {
@@ -180,6 +220,9 @@ public class ClassScheduleService {
 			rs.getObject("start_time", LocalTime.class), rs.getInt("duration_minutes"), rs.getInt("capacity"),
 			rs.getObject("valid_from", LocalDate.class), rs.getObject("valid_until", LocalDate.class),
 			rs.getString("status"), rs.getTimestamp("created_at").toInstant());
+
+	public record ScheduleCancellation(ScheduleView schedule, int cancelledSessions, int cancelledReservations) {
+	}
 
 	/** Datos para crear un horario. validFrom nulo = desde hoy; validUntil nulo = sin fecha final. */
 	public record NewSchedule(UUID classTypeId, UUID branchId, UUID instructorUserId, int dayOfWeek,

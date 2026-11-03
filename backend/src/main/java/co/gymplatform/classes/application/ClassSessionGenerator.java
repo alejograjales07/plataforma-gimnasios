@@ -76,6 +76,12 @@ public class ClassSessionGenerator {
 	}
 
 	private int generate(ScheduleRow s, ZonedDateTime now) {
+		// Si alguien esta cancelando este horario, se espera a que termine; si
+		// quedo cancelado, no se generan sesiones. (Quien cancela usa FOR UPDATE.)
+		if (jdbc.queryForList("SELECT 1 FROM class_schedules WHERE id = ? AND status = 'ACTIVE' FOR SHARE",
+				Integer.class, s.id()).isEmpty()) {
+			return 0;
+		}
 		int created = 0;
 		for (ZonedDateTime start : SessionCalendar.upcomingStarts(s.dayOfWeek(), s.startTime(), s.validFrom(),
 				s.validUntil(), now, properties.sessionsAheadWeeks())) {

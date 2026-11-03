@@ -26,7 +26,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.gymplatform.classes.application.ClassScheduleService;
 import co.gymplatform.classes.application.ClassScheduleService.NewSchedule;
+import co.gymplatform.classes.application.ClassScheduleService.ScheduleCancellation;
 import co.gymplatform.classes.application.ClassScheduleService.ScheduleView;
+import co.gymplatform.classes.application.ClassSessionAdminService;
+import co.gymplatform.classes.application.ClassSessionAdminService.SessionChange;
 import co.gymplatform.classes.application.ClassTypeService;
 import co.gymplatform.classes.application.ClassTypeService.ClassTypeView;
 import co.gymplatform.identity.application.AuthenticatedUser;
@@ -38,10 +41,13 @@ public class ClassAdminController {
 
 	private final ClassTypeService classTypeService;
 	private final ClassScheduleService classScheduleService;
+	private final ClassSessionAdminService classSessionAdminService;
 
-	public ClassAdminController(ClassTypeService classTypeService, ClassScheduleService classScheduleService) {
+	public ClassAdminController(ClassTypeService classTypeService, ClassScheduleService classScheduleService,
+			ClassSessionAdminService classSessionAdminService) {
 		this.classTypeService = classTypeService;
 		this.classScheduleService = classScheduleService;
+		this.classSessionAdminService = classSessionAdminService;
 	}
 
 	// ------------------------------------------------------------ actividades
@@ -90,6 +96,39 @@ public class ClassAdminController {
 		return classScheduleService.create(user.userId(), new NewSchedule(request.classTypeId(), request.branchId(),
 				request.instructorUserId(), request.dayOfWeek(), request.startTime(), request.durationMinutes(),
 				request.capacity(), request.validFrom(), request.validUntil()));
+	}
+
+	/** Cancela el horario completo: sesiones futuras, sus reservas y la noticia. */
+	@PostMapping("/class-schedules/{id}/cancel")
+	public ScheduleCancellation cancelSchedule(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@Valid @RequestBody CancelRequest request) {
+		return classScheduleService.cancel(user.userId(), id, request.reason());
+	}
+
+	// ------------------------------------------------------ sesiones concretas
+
+	/** Cancela una sola sesion (festivo, imprevisto) y sus reservas. */
+	@PostMapping("/class-sessions/{id}/cancel")
+	public SessionChange cancelSession(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@Valid @RequestBody CancelRequest request) {
+		return classSessionAdminService.cancel(user.userId(), id, request.reason());
+	}
+
+	/** Reemplazo de instructor para una sola sesion. instructorUserId nulo = sin instructor. */
+	@PutMapping("/class-sessions/{id}/instructor")
+	public SessionChange changeInstructor(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@RequestBody ChangeInstructorRequest request) {
+		return classSessionAdminService.changeInstructor(user.userId(), id, request.instructorUserId());
+	}
+
+	/** El limite exacto (500) lo aplica el servicio sobre el texto limpio. */
+	public record CancelRequest(
+			@NotBlank(message = "El motivo es obligatorio")
+			@Size(max = 1000, message = "El motivo es demasiado largo")
+			String reason) {
+	}
+
+	public record ChangeInstructorRequest(UUID instructorUserId) {
 	}
 
 	/** Los limites exactos (60 y 500) los aplica el servicio sobre el texto limpio. */
