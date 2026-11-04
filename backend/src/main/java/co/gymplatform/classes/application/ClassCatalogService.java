@@ -41,12 +41,12 @@ public class ClassCatalogService {
 	private final BranchQueryService branchQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final InstructorQueryService instructorQueryService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public ClassCatalogService(JdbcTemplate jdbc, ClassViewerGuard viewerGuard, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, InstructorQueryService instructorQueryService,
-			ClassesProperties properties, Clock clock) {
+			ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.viewerGuard = viewerGuard;
 		this.branchQueryService = branchQueryService;

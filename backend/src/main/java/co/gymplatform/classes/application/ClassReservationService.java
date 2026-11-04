@@ -47,12 +47,12 @@ public class ClassReservationService {
 	private final MembershipStatusService membershipStatusService;
 	private final BranchQueryService branchQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public ClassReservationService(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
 			BranchQueryService branchQueryService, GymSettingsQueryService gymSettingsQueryService,
-			ClassesProperties properties, Clock clock) {
+			ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.membershipStatusService = membershipStatusService;
 		this.branchQueryService = branchQueryService;

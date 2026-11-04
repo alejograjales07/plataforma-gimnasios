@@ -38,10 +38,10 @@ public class InstructorRatingService {
 
 	private final JdbcTemplate jdbc;
 	private final NamedParameterJdbcTemplate named;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
-	public InstructorRatingService(JdbcTemplate jdbc, ClassesProperties properties, Clock clock) {
+	public InstructorRatingService(JdbcTemplate jdbc, ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.named = new NamedParameterJdbcTemplate(jdbc);
 		this.properties = properties;

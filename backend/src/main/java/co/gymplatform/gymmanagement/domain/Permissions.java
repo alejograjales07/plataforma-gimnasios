@@ -23,6 +23,7 @@ public final class Permissions {
 	public static final String PLANS_MANAGE = "plans.manage";
 	public static final String GYM_SETTINGS_MANAGE = "gym.settings.manage";
 	public static final String AUDIT_READ = "audit.read";
+	public static final String REPORTS_READ = "reports.read";
 
 	private Permissions() {
 	}

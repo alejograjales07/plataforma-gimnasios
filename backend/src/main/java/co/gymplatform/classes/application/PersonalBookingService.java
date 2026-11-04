@@ -72,14 +72,14 @@ public class PersonalBookingService {
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final AccountQueryService accountQueryService;
 	private final MemberIdentityService memberIdentityService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public PersonalBookingService(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
 			InstructorSlotService slotService, InstructorQueryService instructorQueryService,
 			BranchQueryService branchQueryService, GymSettingsQueryService gymSettingsQueryService,
 			AccountQueryService accountQueryService, MemberIdentityService memberIdentityService,
-			ClassesProperties properties, Clock clock) {
+			ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.membershipStatusService = membershipStatusService;
 		this.slotService = slotService;
