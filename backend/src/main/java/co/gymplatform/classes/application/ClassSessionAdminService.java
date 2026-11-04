@@ -104,6 +104,22 @@ public class ClassSessionAdminService {
 		return new Cancelled(sessions.size(), reservations);
 	}
 
+	/**
+	 * Para desactivar una sede: cancela TODAS sus sesiones que aun no empiezan
+	 * (y sus reservas). Dentro de la transaccion de quien desactiva.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Cancelled cancelFutureSessionsInBranch(UUID branchId, UUID actorId, String reason, Instant now) {
+		List<UUID> sessions = jdbc.queryForList("""
+				SELECT id FROM class_sessions WHERE branch_id = ? AND status = 'SCHEDULED' AND starts_at > ?
+				ORDER BY starts_at FOR UPDATE""", UUID.class, branchId, Timestamp.from(now));
+		int reservations = 0;
+		for (UUID id : sessions) {
+			reservations += cancelRows(id, actorId, reason, now);
+		}
+		return new Cancelled(sessions.size(), reservations);
+	}
+
 	/** Motivo obligatorio, en texto plano, hasta 500 caracteres. */
 	static String requireReason(String reason) {
 		String clean = PlainText.clean(reason);

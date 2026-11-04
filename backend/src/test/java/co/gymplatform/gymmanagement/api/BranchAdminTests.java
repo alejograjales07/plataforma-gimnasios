@@ -197,9 +197,9 @@ class BranchAdminTests {
 				.andReturn().getResponse().getContentAsString();
 		String id = jsonMapper.readTree(json).get("id").asString();
 
-		post("/api/v1/admin/branches/" + id + "/deactivate", Map.of(), token)
+		post("/api/v1/admin/branches/" + id + "/deactivate", Map.of("reason", "Cierre temporal"), token)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.status").value("INACTIVE"));
+				.andExpect(jsonPath("$.branch.status").value("INACTIVE"));
 
 		mockMvc.perform(get("/api/v1/branches/sede-temporal")).andExpect(status().isNotFound());
 		mockMvc.perform(get("/api/v1/admin/branches").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))

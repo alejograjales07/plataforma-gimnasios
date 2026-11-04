@@ -199,7 +199,8 @@ class PlanTests {
 		// Se desactiva con el panel de sedes (no con SQL directo): en esta prueba
 		// todo ocurre en UNA transaccion, y Hibernate guarda en memoria las sedes
 		// que ya leyo; un UPDATE por SQL no se reflejaria en esa memoria.
-		post("/api/v1/admin/branches/" + sur + "/deactivate", Map.of(), token).andExpect(status().isOk());
+		post("/api/v1/admin/branches/" + sur + "/deactivate", Map.of("reason", "Cierre de prueba"), token)
+				.andExpect(status().isOk());
 
 		mockMvc.perform(get("/api/v1/plans"))
 				.andExpect(jsonPath("$[0].branches.length()").value(1))
