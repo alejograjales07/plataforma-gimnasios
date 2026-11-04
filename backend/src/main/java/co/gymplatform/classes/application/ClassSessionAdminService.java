@@ -140,9 +140,9 @@ public class ClassSessionAdminService {
 	private int cancelRows(UUID sessionId, UUID actorId, String reason, Instant now) {
 		int reservations = jdbc.update("""
 				UPDATE class_reservations
-				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?,
+				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancellation_reason = ?,
 				    attendance = NULL, attendance_marked_by = NULL, attendance_marked_at = NULL
-				WHERE session_id = ? AND status = 'BOOKED'""", Timestamp.from(now), sessionId);
+				WHERE session_id = ? AND status = 'BOOKED'""", Timestamp.from(now), reason, sessionId);
 		jdbc.update("""
 				UPDATE class_sessions
 				SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?, cancellation_reason = ?,
