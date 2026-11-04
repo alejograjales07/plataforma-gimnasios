@@ -101,3 +101,11 @@ gym:
     rating-window-days: 30            # calificar hasta 30 dias despues de la clase
     # Generacion automatica de sesiones (al arrancar y a diario a las 00:10).
     scheduler-enabled: true
+
+# Documentacion de la API (OpenAPI / Swagger UI): APAGADA por defecto.
+# Solo el perfil "local" la enciende (Diseno 05 y 08).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
