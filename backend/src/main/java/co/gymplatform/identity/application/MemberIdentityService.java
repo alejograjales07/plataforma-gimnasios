@@ -93,6 +93,20 @@ public class MemberIdentityService {
 		return names;
 	}
 
+	/**
+	 * Telefonos de contacto de varias personas (las que no lo registraron no
+	 * aparecen). DATO PRIVADO: quien llama debe exigir members.private.read.
+	 */
+	@Transactional(readOnly = true)
+	public Map<UUID, String> phonesOf(Collection<UUID> userIds) {
+		Map<UUID, String> phones = new HashMap<>();
+		if (!userIds.isEmpty()) {
+			privateDataRepository.findAllById(userIds).stream().filter(d -> d.getPhone() != null)
+					.forEach(d -> phones.put(d.getUserId(), d.getPhone()));
+		}
+		return phones;
+	}
+
 	static String normalizeDocument(String number) {
 		return number.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
 	}
