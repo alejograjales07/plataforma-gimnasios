@@ -2,6 +2,7 @@ package co.gymplatform.shared.security;
 
 import jakarta.servlet.DispatcherType;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -16,6 +17,9 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.firewall.RequestRejectedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import co.gymplatform.shared.error.ErrorCodes;
 import co.gymplatform.shared.ratelimit.RateLimitFilter;
@@ -30,6 +34,12 @@ import co.gymplatform.shared.ratelimit.RateLimiter;
 @Configuration
 public class SecurityConfig {
 
+	/** Rutas de OpenAPI y Swagger UI (solo existen si springdoc esta encendido). */
+	private static final RequestMatcher API_DOCS = new OrRequestMatcher(
+			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/v3/api-docs/**"),
+			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/swagger-ui/**"),
+			PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/swagger-ui.html"));
+
 	/**
 	 * Spring Security rechaza direcciones sospechosas o mal formadas (por
 	 * ejemplo "//", "..", ";"). Sin esto, el rechazo terminaba en la pagina
@@ -43,7 +53,8 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailsResponseWriter writer,
-			Converter<Jwt, AbstractAuthenticationToken> jwtToUserConverter, RateLimiter rateLimiter) throws Exception {
+			Converter<Jwt, AbstractAuthenticationToken> jwtToUserConverter, RateLimiter rateLimiter,
+			@Value("${springdoc.api-docs.enabled:false}") boolean apiDocsEnabled) throws Exception {
 		AuthenticationEntryPoint unauthenticated = (request, response, ex) -> writer.write(request, response,
 				HttpStatus.UNAUTHORIZED, "No autenticado",
 				"Debes iniciar sesión para acceder a este recurso.", ErrorCodes.UNAUTHENTICATED);
@@ -62,6 +73,8 @@ public class SecurityConfig {
 				// pagina de error, se deja pasar ese reenvio: asi el cliente recibe el
 				// codigo real (400, 404...) y no un 401 enganoso. No abre ningun endpoint.
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				// Documentacion de la API: publica SOLO si esta encendida (perfil local).
+				.requestMatchers(request -> apiDocsEnabled && API_DOCS.matches(request)).permitAll()
 				.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/branches", "/api/v1/branches/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/plans").permitAll()

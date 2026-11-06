@@ -2,6 +2,8 @@ package co.gymplatform.gymmanagement.domain;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -59,6 +61,32 @@ public class GymSettings {
 	@Column(name = "grace_days", nullable = false)
 	private short graceDays;
 
+	// ---- Reglas editables (V15, Diseno 08) ----
+
+	@Column(name = "class_booking_window_days", nullable = false)
+	private short classBookingWindowDays = (short) GymRules.DEFAULTS.classBookingWindowDays();
+
+	@Column(name = "class_cancel_before_hours", nullable = false)
+	private short classCancelBeforeHours = (short) GymRules.DEFAULTS.classCancelBeforeHours();
+
+	@Column(name = "max_active_reservations", nullable = false)
+	private short maxActiveReservations = (short) GymRules.DEFAULTS.maxActiveReservations();
+
+	@Column(name = "class_sessions_ahead_weeks", nullable = false)
+	private short classSessionsAheadWeeks = (short) GymRules.DEFAULTS.classSessionsAheadWeeks();
+
+	@Column(name = "personal_cancel_before_hours", nullable = false)
+	private short personalCancelBeforeHours = (short) GymRules.DEFAULTS.personalCancelBeforeHours();
+
+	@Column(name = "instructor_slots_ahead_days", nullable = false)
+	private short instructorSlotsAheadDays = (short) GymRules.DEFAULTS.instructorSlotsAheadDays();
+
+	@Column(name = "rating_window_days", nullable = false)
+	private short ratingWindowDays = (short) GymRules.DEFAULTS.ratingWindowDays();
+
+	@Column(name = "expiring_soon_days", nullable = false)
+	private short expiringSoonDays = (short) GymRules.DEFAULTS.expiringSoonDays();
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -80,6 +108,52 @@ public class GymSettings {
 		this.timezone = ZoneId.of(timezone).getId(); // falla si la zona horaria no existe
 		this.countryCode = "CO";
 		this.currency = "COP";
+	}
+
+	/**
+	 * Cambia los datos editables desde el panel. Los rangos los validan el
+	 * servicio y, ademas, las restricciones de la base de datos (V6 y V15).
+	 */
+	public void update(String newName, String newLegalName, String newTaxId, String newTimezone,
+			String newContactEmail, String newContactPhone, int newGraceDays, GymRules rules) {
+		if (newName == null || newName.isBlank()) {
+			throw new IllegalArgumentException("El nombre del gimnasio es obligatorio");
+		}
+		this.name = newName.strip();
+		this.legalName = newLegalName;
+		this.taxId = newTaxId;
+		this.timezone = ZoneId.of(newTimezone).getId();
+		this.contactEmail = newContactEmail;
+		this.contactPhone = newContactPhone;
+		this.graceDays = (short) newGraceDays;
+		this.classBookingWindowDays = (short) rules.classBookingWindowDays();
+		this.classCancelBeforeHours = (short) rules.classCancelBeforeHours();
+		this.maxActiveReservations = (short) rules.maxActiveReservations();
+		this.classSessionsAheadWeeks = (short) rules.classSessionsAheadWeeks();
+		this.personalCancelBeforeHours = (short) rules.personalCancelBeforeHours();
+		this.instructorSlotsAheadDays = (short) rules.instructorSlotsAheadDays();
+		this.ratingWindowDays = (short) rules.ratingWindowDays();
+		this.expiringSoonDays = (short) rules.expiringSoonDays();
+	}
+
+	public GymRules rules() {
+		return new GymRules(classBookingWindowDays, classCancelBeforeHours, maxActiveReservations,
+				classSessionsAheadWeeks, personalCancelBeforeHours, instructorSlotsAheadDays, ratingWindowDays,
+				expiringSoonDays);
+	}
+
+	/** Para la auditoria (antes / despues). Son datos del negocio, no de personas. */
+	public Map<String, Object> describe() {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("name", name);
+		data.put("legalName", legalName);
+		data.put("taxId", taxId);
+		data.put("timezone", timezone);
+		data.put("contactEmail", contactEmail);
+		data.put("contactPhone", contactPhone);
+		data.put("graceDays", (int) graceDays);
+		data.put("rules", rules());
+		return data;
 	}
 
 	/** Zona horaria del gimnasio, usada para calcular fechas de calendario. */

@@ -22,3 +22,12 @@ spring:
     # Flyway usa el usuario duenio del esquema para crear y modificar tablas.
     user: ${DB_MIGRATOR_USER:gym_migrator}
     password: ${DB_MIGRATOR_PASSWORD}
+
+# Documentacion de la API, solo en desarrollo local:
+#   http://localhost:8081/swagger-ui.html   (pantalla para probar)
+#   http://localhost:8081/v3/api-docs       (especificacion OpenAPI en JSON)
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

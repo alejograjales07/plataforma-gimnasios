@@ -66,13 +66,13 @@ public class InstructorSlotService {
 	private final ProfileService profileService;
 	private final ClassViewerGuard viewerGuard;
 	private final InstructorRatingService ratingService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public InstructorSlotService(JdbcTemplate jdbc, AuthorizationQueryService authorizationQueryService,
 			InstructorQueryService instructorQueryService, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, ProfileService profileService,
-			ClassViewerGuard viewerGuard, InstructorRatingService ratingService, ClassesProperties properties,
+			ClassViewerGuard viewerGuard, InstructorRatingService ratingService, ClassRules properties,
 			Clock clock) {
 		this.jdbc = jdbc;
 		this.authorizationQueryService = authorizationQueryService;

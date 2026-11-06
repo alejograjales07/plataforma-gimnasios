@@ -47,12 +47,12 @@ public class ClassReservationService {
 	private final MembershipStatusService membershipStatusService;
 	private final BranchQueryService branchQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public ClassReservationService(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
 			BranchQueryService branchQueryService, GymSettingsQueryService gymSettingsQueryService,
-			ClassesProperties properties, Clock clock) {
+			ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.membershipStatusService = membershipStatusService;
 		this.branchQueryService = branchQueryService;
@@ -165,7 +165,7 @@ public class ClassReservationService {
 		ZoneId zone = gymSettingsQueryService.gymZone();
 		Duration cancelWindow = Duration.ofHours(properties.cancelBeforeHours());
 		List<ReservationView> rows = jdbc.query("""
-				SELECT r.id, r.session_id, r.status, r.created_at, t.name AS type_name, s.branch_id,
+				SELECT r.id, r.session_id, r.status, r.cancellation_reason AS reservation_reason, r.created_at, t.name AS type_name, s.branch_id,
 				       s.starts_at, s.ends_at, s.status AS session_status, s.cancellation_reason
 				FROM class_reservations r
 				JOIN class_sessions s ON s.id = r.session_id
@@ -176,7 +176,8 @@ public class ClassReservationService {
 			return new ReservationView(rs.getObject("id", UUID.class), rs.getObject("session_id", UUID.class),
 					rs.getString("type_name"), rs.getObject("branch_id", UUID.class), null,
 					startsAt, rs.getTimestamp("ends_at").toInstant(), LocalDate.ofInstant(startsAt, zone),
-					LocalTime.ofInstant(startsAt, zone), rs.getString("status"), rs.getString("session_status"),
+					LocalTime.ofInstant(startsAt, zone), rs.getString("status"), rs.getString("reservation_reason"),
+					rs.getString("session_status"),
 					rs.getString("cancellation_reason"), startsAt.minus(cancelWindow),
 					rs.getTimestamp("created_at").toInstant());
 		}, args);
@@ -197,17 +198,19 @@ public class ClassReservationService {
 	}
 
 	/**
-	 * Una reserva del propio miembro. sessionStatus CANCELLED + motivo: el
-	 * gimnasio cancelo la clase. cancellableUntil: ultimo momento para cancelar.
+	 * Una reserva del propio miembro. cancellationReason: por que el gimnasio
+	 * cancelo la reserva (por ejemplo, clase cancelada o membresia anulada).
+	 * sessionStatus CANCELLED + motivo: el gimnasio cancelo la clase.
+	 * cancellableUntil: ultimo momento para cancelar.
 	 */
 	public record ReservationView(UUID id, UUID sessionId, String classTypeName, UUID branchId, String branchName,
 			Instant startsAt, Instant endsAt, LocalDate date, @JsonFormat(pattern = "HH:mm") LocalTime startTime,
-			String status, String sessionStatus, String sessionCancellationReason, Instant cancellableUntil,
-			Instant reservedAt) {
+			String status, String cancellationReason, String sessionStatus, String sessionCancellationReason,
+			Instant cancellableUntil, Instant reservedAt) {
 
 		ReservationView withBranchName(String name) {
 			return new ReservationView(id, sessionId, classTypeName, branchId, name, startsAt, endsAt, date, startTime,
-					status, sessionStatus, sessionCancellationReason, cancellableUntil, reservedAt);
+					status, cancellationReason, sessionStatus, sessionCancellationReason, cancellableUntil, reservedAt);
 		}
 
 	}

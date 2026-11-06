@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,12 +60,13 @@ public class MembershipSalesService {
 	private final AccessControl accessControl;
 	private final AuditLogService auditLogService;
 	private final JsonMapper jsonMapper;
+	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public MembershipSalesService(MembershipRepository membershipRepository, MembershipPlanRepository planRepository,
 			MemberVerificationRepository verificationRepository, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, AccessControl accessControl,
-			AuditLogService auditLogService, JsonMapper jsonMapper, Clock clock) {
+			AuditLogService auditLogService, JsonMapper jsonMapper, ApplicationEventPublisher events, Clock clock) {
 		this.membershipRepository = membershipRepository;
 		this.planRepository = planRepository;
 		this.verificationRepository = verificationRepository;
@@ -73,6 +75,7 @@ public class MembershipSalesService {
 		this.accessControl = accessControl;
 		this.auditLogService = auditLogService;
 		this.jsonMapper = jsonMapper;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -160,6 +163,9 @@ public class MembershipSalesService {
 				Map.of("startDate", membership.getStartDate().toString(), "endDate",
 						membership.getEndDate().toString()),
 				Map.of("reason", cleanReason));
+		// Otros modulos (clases) cancelan lo que esta membresia ya no cubre.
+		events.publishEvent(new MembershipCancelledEvent(membership.getId(), membership.getUserId(), actorId,
+				cleanReason));
 		return MembershipView.from(membership);
 	}
 

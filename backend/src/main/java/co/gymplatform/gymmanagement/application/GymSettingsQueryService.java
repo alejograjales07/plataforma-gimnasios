@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import co.gymplatform.gymmanagement.domain.GymRules;
 import co.gymplatform.gymmanagement.domain.GymSettings;
 import co.gymplatform.gymmanagement.infrastructure.GymSettingsRepository;
 
@@ -37,6 +38,15 @@ public class GymSettingsQueryService {
 	@Transactional(readOnly = true)
 	public String gymName() {
 		return gymSettingsRepository.findSingleton().map(GymSettings::getName).orElse(defaultName);
+	}
+
+	/**
+	 * Reglas de clases y recepcion (las de la migracion si aun no existe
+	 * gym_settings). Dentro de una transaccion la fila se lee una sola vez.
+	 */
+	@Transactional(readOnly = true)
+	public GymRules rules() {
+		return gymSettingsRepository.findSingleton().map(GymSettings::rules).orElse(GymRules.DEFAULTS);
 	}
 
 	/** Dias de gracia despues del vencimiento (0 si aun no existe gym_settings). */

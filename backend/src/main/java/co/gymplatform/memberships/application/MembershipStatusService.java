@@ -114,6 +114,28 @@ public class MembershipStatusService {
 		requireClassAccess(userId, branchId, classDate, false);
 	}
 
+	/** Igual que requireGroupClassAccess, pero responde si o no (para revisar reservas ya hechas). */
+	@Transactional(readOnly = true)
+	public boolean canBookGroupClass(UUID userId, UUID branchId, LocalDate classDate) {
+		return hasClassAccess(userId, branchId, classDate, true);
+	}
+
+	/** Igual que requirePersonalClassAccess, pero responde si o no. */
+	@Transactional(readOnly = true)
+	public boolean canBookPersonalClass(UUID userId, UUID branchId, LocalDate classDate) {
+		return hasClassAccess(userId, branchId, classDate, false);
+	}
+
+	private boolean hasClassAccess(UUID userId, UUID branchId, LocalDate classDate, boolean groupClass) {
+		try {
+			requireClassAccess(userId, branchId, classDate, groupClass);
+			return true;
+		}
+		catch (ForbiddenException ex) {
+			return false;
+		}
+	}
+
 	private void requireClassAccess(UUID userId, UUID branchId, LocalDate classDate, boolean groupClass) {
 		Evaluation evaluation = evaluate(userId, today());
 		if (!evaluation.isActive()) {

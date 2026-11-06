@@ -39,11 +39,11 @@ public class ClassSessionGenerator {
 	private final JdbcTemplate jdbc;
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final BranchQueryService branchQueryService;
-	private final ClassesProperties properties;
+	private final ClassRules properties;
 	private final Clock clock;
 
 	public ClassSessionGenerator(JdbcTemplate jdbc, GymSettingsQueryService gymSettingsQueryService,
-			BranchQueryService branchQueryService, ClassesProperties properties, Clock clock) {
+			BranchQueryService branchQueryService, ClassRules properties, Clock clock) {
 		this.jdbc = jdbc;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.branchQueryService = branchQueryService;

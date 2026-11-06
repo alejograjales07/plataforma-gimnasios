@@ -2,6 +2,7 @@ package co.gymplatform.gymmanagement.api;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.gymplatform.gymmanagement.application.BranchAdminService;
+import co.gymplatform.gymmanagement.application.BranchAdminService.Deactivation;
+import co.gymplatform.gymmanagement.application.BranchAdminService.DeactivationImpact;
 import co.gymplatform.gymmanagement.application.BranchAdminService.NewBranch;
 import co.gymplatform.gymmanagement.domain.Branch;
 import co.gymplatform.identity.application.AuthenticatedUser;
@@ -53,16 +56,46 @@ public class BranchAdminController {
 				request.slug(), request.address(), request.city(), request.phone())));
 	}
 
-	/** POST /api/v1/admin/branches/{id}/deactivate -> la sede deja de verse en la app. */
-	@PostMapping("/{id}/deactivate")
-	public AdminBranchResponse deactivate(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
-		return AdminBranchResponse.from(branchAdminService.changeStatus(user.userId(), id, false));
+	/**
+	 * GET /api/v1/admin/branches/{id}/deactivation-impact -> cuantas clases,
+	 * reservas y franjas futuras se cancelarian, y que se conserva. No cambia nada.
+	 */
+	@GetMapping("/{id}/deactivation-impact")
+	public DeactivationImpactResponse deactivationImpact(@AuthenticationPrincipal AuthenticatedUser user,
+			@PathVariable UUID id) {
+		DeactivationImpact impact = branchAdminService.deactivationImpact(user.userId(), id);
+		return new DeactivationImpactResponse(AdminBranchResponse.from(impact.branch()), impact.toCancel(),
+				impact.kept());
 	}
 
-	/** POST /api/v1/admin/branches/{id}/activate -> la sede vuelve a estar visible. */
+	/**
+	 * POST /api/v1/admin/branches/{id}/deactivate {reason} -> la sede deja de
+	 * verse en la app y se cancela todo lo futuro que depende de ella.
+	 */
+	@PostMapping("/{id}/deactivate")
+	public DeactivationResponse deactivate(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@Valid @RequestBody DeactivateRequest request) {
+		Deactivation result = branchAdminService.deactivate(user.userId(), id, request.reason());
+		return new DeactivationResponse(AdminBranchResponse.from(result.branch()), result.cancelled());
+	}
+
+	/** POST /api/v1/admin/branches/{id}/activate -> la sede vuelve a estar visible (lo cancelado no vuelve). */
 	@PostMapping("/{id}/activate")
 	public AdminBranchResponse activate(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
-		return AdminBranchResponse.from(branchAdminService.changeStatus(user.userId(), id, true));
+		return AdminBranchResponse.from(branchAdminService.activate(user.userId(), id));
+	}
+
+	public record DeactivateRequest(
+			@NotBlank(message = "El motivo es obligatorio")
+			@Size(max = 1000, message = "El motivo es demasiado largo")
+			String reason) {
+	}
+
+	public record DeactivationImpactResponse(AdminBranchResponse branch, Map<String, Integer> toCancel,
+			Map<String, Integer> kept) {
+	}
+
+	public record DeactivationResponse(AdminBranchResponse branch, Map<String, Integer> cancelled) {
 	}
 
 	public record CreateBranchRequest(

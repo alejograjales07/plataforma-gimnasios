@@ -104,6 +104,22 @@ public class ClassSessionAdminService {
 		return new Cancelled(sessions.size(), reservations);
 	}
 
+	/**
+	 * Para desactivar una sede: cancela TODAS sus sesiones que aun no empiezan
+	 * (y sus reservas). Dentro de la transaccion de quien desactiva.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Cancelled cancelFutureSessionsInBranch(UUID branchId, UUID actorId, String reason, Instant now) {
+		List<UUID> sessions = jdbc.queryForList("""
+				SELECT id FROM class_sessions WHERE branch_id = ? AND status = 'SCHEDULED' AND starts_at > ?
+				ORDER BY starts_at FOR UPDATE""", UUID.class, branchId, Timestamp.from(now));
+		int reservations = 0;
+		for (UUID id : sessions) {
+			reservations += cancelRows(id, actorId, reason, now);
+		}
+		return new Cancelled(sessions.size(), reservations);
+	}
+
 	/** Motivo obligatorio, en texto plano, hasta 500 caracteres. */
 	static String requireReason(String reason) {
 		String clean = PlainText.clean(reason);
@@ -124,9 +140,9 @@ public class ClassSessionAdminService {
 	private int cancelRows(UUID sessionId, UUID actorId, String reason, Instant now) {
 		int reservations = jdbc.update("""
 				UPDATE class_reservations
-				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?,
+				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancellation_reason = ?,
 				    attendance = NULL, attendance_marked_by = NULL, attendance_marked_at = NULL
-				WHERE session_id = ? AND status = 'BOOKED'""", Timestamp.from(now), sessionId);
+				WHERE session_id = ? AND status = 'BOOKED'""", Timestamp.from(now), reason, sessionId);
 		jdbc.update("""
 				UPDATE class_sessions
 				SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?, cancellation_reason = ?,

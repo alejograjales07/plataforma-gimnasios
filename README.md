@@ -26,6 +26,7 @@ formal y controles de protección de datos.
 | 7 | Membresías y acceso | Completada |
 | 8 | Noticias y red social | Completada |
 | 8B | Clases y clases personalizadas | Completada |
+| 9 | Administración | Completada |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -205,8 +206,14 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `DELETE /api/v1/me/sessions` | Cerrar todas mis sesiones excepto la actual | Con sesión |
 | `GET /api/v1/admin/branches` | Todas las sedes, incluidas las inactivas | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches` | Crear una sede | Permiso `branches.manage` |
-| `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede | Permiso `branches.manage` |
-| `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede | Permiso `branches.manage` |
+| `GET /api/v1/admin/branches/{id}/deactivation-impact` | Cuántas clases, reservas y franjas futuras se cancelarían al desactivar (no cambia nada) | Permiso `branches.manage` |
+| `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede con motivo (`reason`); cancela en cascada lo futuro de la sede | Permiso `branches.manage` |
+| `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede (lo cancelado no vuelve) | Permiso `branches.manage` |
+| `GET` · `PUT /api/v1/admin/gym-settings` | Configuración del gimnasio: datos, zona horaria, días de gracia y reglas de clases y recepción | Permiso `gym.settings.manage` (global) |
+| `GET /api/v1/admin/audit-logs` | Auditoría con filtros (`from`, `to`, `action`, `entityType`, `branchId`, `actor`) y páginas de hasta 100; máximo 92 días | Permiso `audit.read` (global) |
+| `GET /api/v1/admin/dashboard[?branchId=]` | Indicadores de 30 días: miembros activos, por vencer, ventas, ocupación y asistencia a clases, clases personalizadas, instructores | Permiso `reports.read` (sin sede: solo global) |
+| `GET /api/v1/staff/memberships/expiring?branchId=[&days=]` | Miembros por vencer sin renovación pagada (teléfono solo con permiso de datos privados) | Permiso `memberships.register` en la sede |
+| `GET /api/v1/staff/members/{userId}/summary?branchId=` | Ficha del miembro: contacto, vinculación, membresía, próximas clases y asistencia (auditada) | Permiso `members.private.read` en la sede |
 | `GET /api/v1/admin/staff-roles[?branchId=]` | Personal vigente (todo el gimnasio o una sede) | Permiso `staff.roles.assign` |
 | `POST /api/v1/admin/staff-roles` | Asignar un rol de personal (`email`, `role`, `branchId`) | `GYM_ADMIN`: todos; `BRANCH_ADMIN`: solo recepción de su sede |
 | `POST /api/v1/admin/staff-roles/{id}/revoke` | Revocar un rol (queda como historial) | Igual que asignar; nunca el último `GYM_ADMIN` |
@@ -226,6 +233,13 @@ Todos los errores siguen el formato **Problem Details (RFC 9457)** con un campo
 `code` estable (ver Diseño 05). Los endpoints públicos de autenticación tienen
 límite de solicitudes por IP (`429` con `Retry-After`); ver la
 [revisión de seguridad de la Etapa 6](docs/seguridad/revision-etapa-6.md).
+
+### Documentación interactiva de la API (Swagger)
+
+Solo en el perfil `local`: con el backend corriendo, abrir
+http://localhost:8081/swagger-ui.html. Para endpoints con sesión, iniciar sesión con
+`POST /api/v1/auth/login` y pegar el `accessToken` en **Authorize**. La respuesta real
+aparece en *Server response*; el bloque *Example Value* es solo una plantilla.
 
 ### Pruebas del backend
 
@@ -264,6 +278,7 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 05 – Estructura del backend y convenciones de la API](docs/diseno/05-backend-y-api.md)
 - [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
 - [Diseño 07 – Clases grupales y clases personalizadas](docs/diseno/07-clases.md)
+- [Diseño 08 – Administración del gimnasio](docs/diseno/08-administracion.md)
 - [Gimnasio de referencia](docs/clientes/gimnasio-de-referencia.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
@@ -271,3 +286,4 @@ exigencia de tarjeta, uso comercial).
 - [Seguridad – Revisión de la Etapa 7](docs/seguridad/revision-etapa-7.md)
 - [Seguridad – Revisión de la Etapa 8](docs/seguridad/revision-etapa-8.md)
 - [Seguridad – Revisión de la Etapa 8B](docs/seguridad/revision-etapa-8b.md)
+- [Seguridad – Revisión de la Etapa 9](docs/seguridad/revision-etapa-9.md)
