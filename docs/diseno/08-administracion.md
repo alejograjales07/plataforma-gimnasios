@@ -95,7 +95,18 @@ Sin datos de personas: solo conteos. `reports.read` se asigna a BRANCH_ADMIN y G
 | 9.7 | Indicadores |
 | 9.8 | Revisión de seguridad, documentación y PR |
 
-## 10. Fuera de alcance (etapas siguientes)
+## 10. Decisiones tomadas durante la implementación (2026-11-04 y 2026-11-05)
+
+| Tema | Decisión |
+|---|---|
+| Reglas de clases | Una sola fuente: la base de datos. Se retiraron de `application.yaml` y se eliminó `ClassesProperties`; el archivo solo conserva el interruptor de las tareas automáticas |
+| Respuesta de desactivar sede | `{ "branch": …, "cancelled": {…} }`; reactivar no recupera lo cancelado |
+| Motivo en reservas grupales | Migración V16: `class_reservations.cancellation_reason` (por ejemplo, "Membresía anulada"); "Mis reservas" lo muestra |
+| Ficha del miembro | Cada consulta se audita (`MEMBER_SUMMARY_VIEWED`), igual que la búsqueda de recepción |
+| Indicadores | Además del número de ventas, el valor vendido en pesos (dato del negocio). Los porcentajes son `null` cuando no hay clases realizadas |
+| Auditoría | Un alias inexistente en el filtro devuelve una lista vacía; consultar no crea entradas |
+
+## 11. Fuera de alcance (etapas siguientes)
 
 - Avisos automáticos de vencimiento y de cancelaciones: Etapa 10 (notificaciones).
 - Exportar a Excel/CSV: cuando el gimnasio lo pida.
