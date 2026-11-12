@@ -77,7 +77,7 @@ public class GymSettingsController {
 
 	}
 
-	/** Mismos rangos que las restricciones de la base de datos (V15). */
+	/** Mismos rangos que las restricciones de la base de datos (V15 y V17). */
 	public record RulesRequest(
 			@NotNull @Min(value = 1, message = "Mínimo 1 día") @Max(value = 30, message = "Máximo 30 días")
 			Integer classBookingWindowDays,
@@ -101,12 +101,25 @@ public class GymSettingsController {
 			Integer ratingWindowDays,
 
 			@NotNull @Min(value = 1, message = "Mínimo 1 día") @Max(value = 60, message = "Máximo 60 días")
-			Integer expiringSoonDays) {
+			Integer expiringSoonDays,
+
+			@NotNull @Min(value = 1, message = "Mínimo 1 día") @Max(value = 30, message = "Máximo 30 días")
+			Integer membershipReminderFirstDays,
+
+			@NotNull @Min(value = 0, message = "Mínimo 0 días") @Max(value = 30, message = "Máximo 30 días")
+			Integer membershipReminderSecondDays,
+
+			@NotNull @Min(value = 0, message = "Mínimo 0 horas") @Max(value = 24, message = "Máximo 24 horas")
+			Integer classReminderHours,
+
+			@NotNull @Min(value = 30, message = "Mínimo 30 días") @Max(value = 365, message = "Máximo 365 días")
+			Integer notificationRetentionDays) {
 
 		GymRules toRules() {
 			return new GymRules(classBookingWindowDays, classCancelBeforeHours, maxActiveReservations,
 					classSessionsAheadWeeks, personalCancelBeforeHours, instructorSlotsAheadDays, ratingWindowDays,
-					expiringSoonDays);
+					expiringSoonDays, membershipReminderFirstDays, membershipReminderSecondDays, classReminderHours,
+					notificationRetentionDays);
 		}
 
 	}

@@ -55,6 +55,7 @@ public class GymSettingsAdminService {
 		accessControl.requireGlobal(actorId, Permissions.GYM_SETTINGS_MANAGE);
 		String name = requireText(data.name(), 120, "nombre del gimnasio");
 		String timezone = requireTimezone(data.timezone());
+		requireReminderOrder(data.rules());
 		GymSettings settings = repository.findSingleton().orElse(null);
 		Map<String, Object> before = settings == null ? null : settings.describe();
 		if (settings == null) {
@@ -67,6 +68,14 @@ public class GymSettingsAdminService {
 		auditLogService.record(actorId, "GYM_SETTINGS_UPDATED", "gym_settings", null, null, before,
 				settings.describe());
 		return view(settings, true);
+	}
+
+	/** El segundo aviso de vencimiento va despues del primero (o esta apagado con 0). */
+	private static void requireReminderOrder(GymRules rules) {
+		if (rules.membershipReminderSecondDays() >= rules.membershipReminderFirstDays()) {
+			throw new BusinessRuleException("REMINDER_ORDER_INVALID", "Avisos de vencimiento no válidos",
+					"El segundo aviso debe enviarse menos días antes que el primero (o usa 0 para no enviarlo).");
+		}
 	}
 
 	private static String requireTimezone(String value) {

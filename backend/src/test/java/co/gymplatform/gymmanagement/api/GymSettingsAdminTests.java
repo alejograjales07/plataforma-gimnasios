@@ -117,6 +117,10 @@ class GymSettingsAdminTests {
 		rules.put("instructorSlotsAheadDays", 90);
 		rules.put("ratingWindowDays", 15);
 		rules.put("expiringSoonDays", 5);
+		rules.put("membershipReminderFirstDays", 5);
+		rules.put("membershipReminderSecondDays", 2);
+		rules.put("classReminderHours", 1);
+		rules.put("notificationRetentionDays", 60);
 		return rules;
 	}
 
@@ -140,7 +144,9 @@ class GymSettingsAdminTests {
 		send(get("/api/v1/admin/gym-settings"), null, tokenGerente)
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.rules.classBookingWindowDays").value(7))
-				.andExpect(jsonPath("$.rules.expiringSoonDays").value(7));
+				.andExpect(jsonPath("$.rules.expiringSoonDays").value(7))
+				.andExpect(jsonPath("$.rules.membershipReminderFirstDays").value(3))
+				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(90));
 
 		send(put("/api/v1/admin/gym-settings"), settings("America/Bogota", rules(3, 1)), tokenGerente)
 				.andExpect(status().isOk())
@@ -152,7 +158,11 @@ class GymSettingsAdminTests {
 
 		send(get("/api/v1/admin/gym-settings"), null, tokenGerente)
 				.andExpect(jsonPath("$.taxId").value("900000000-1"))
-				.andExpect(jsonPath("$.rules.expiringSoonDays").value(5));
+				.andExpect(jsonPath("$.rules.expiringSoonDays").value(5))
+				.andExpect(jsonPath("$.rules.membershipReminderFirstDays").value(5))
+				.andExpect(jsonPath("$.rules.membershipReminderSecondDays").value(2))
+				.andExpect(jsonPath("$.rules.classReminderHours").value(1))
+				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(60));
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action = 'GYM_SETTINGS_UPDATED'",
 				Integer.class)).isEqualTo(1);
 	}
@@ -198,6 +208,18 @@ class GymSettingsAdminTests {
 		Map<String, Object> sinReglas = settings("America/Bogota", rules(3, 1));
 		sinReglas.remove("rules");
 		send(put("/api/v1/admin/gym-settings"), sinReglas, tokenGerente)
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+		// El segundo aviso de vencimiento debe ir despues del primero.
+		Map<String, Object> avisosAlReves = rules(3, 1);
+		avisosAlReves.put("membershipReminderFirstDays", 2);
+		avisosAlReves.put("membershipReminderSecondDays", 2);
+		send(put("/api/v1/admin/gym-settings"), settings("America/Bogota", avisosAlReves), tokenGerente)
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("REMINDER_ORDER_INVALID"));
+		Map<String, Object> conservacionCorta = rules(3, 1);
+		conservacionCorta.put("notificationRetentionDays", 10);
+		send(put("/api/v1/admin/gym-settings"), settings("America/Bogota", conservacionCorta), tokenGerente)
 				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 	}
 

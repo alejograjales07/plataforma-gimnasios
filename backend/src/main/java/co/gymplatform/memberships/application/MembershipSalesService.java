@@ -26,6 +26,7 @@ import co.gymplatform.memberships.domain.VerificationStatus;
 import co.gymplatform.memberships.infrastructure.MemberVerificationRepository;
 import co.gymplatform.memberships.infrastructure.MembershipPlanRepository;
 import co.gymplatform.memberships.infrastructure.MembershipRepository;
+import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
@@ -61,12 +62,14 @@ public class MembershipSalesService {
 	private final AuditLogService auditLogService;
 	private final JsonMapper jsonMapper;
 	private final ApplicationEventPublisher events;
+	private final Notifier notifier;
 	private final Clock clock;
 
 	public MembershipSalesService(MembershipRepository membershipRepository, MembershipPlanRepository planRepository,
 			MemberVerificationRepository verificationRepository, BranchQueryService branchQueryService,
 			GymSettingsQueryService gymSettingsQueryService, AccessControl accessControl,
-			AuditLogService auditLogService, JsonMapper jsonMapper, ApplicationEventPublisher events, Clock clock) {
+			AuditLogService auditLogService, JsonMapper jsonMapper, ApplicationEventPublisher events, Notifier notifier,
+			Clock clock) {
 		this.membershipRepository = membershipRepository;
 		this.planRepository = planRepository;
 		this.verificationRepository = verificationRepository;
@@ -76,6 +79,7 @@ public class MembershipSalesService {
 		this.auditLogService = auditLogService;
 		this.jsonMapper = jsonMapper;
 		this.events = events;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -134,6 +138,7 @@ public class MembershipSalesService {
 		after.put("manual", manual);
 		auditLogService.record(actorId, "MEMBERSHIP_REGISTERED", "membership", membership.getId(), branchId, null,
 				after);
+		notifier.notify(MembershipNotices.registered(membership));
 		return MembershipView.from(membership);
 	}
 
@@ -166,6 +171,7 @@ public class MembershipSalesService {
 		// Otros modulos (clases) cancelan lo que esta membresia ya no cubre.
 		events.publishEvent(new MembershipCancelledEvent(membership.getId(), membership.getUserId(), actorId,
 				cleanReason));
+		notifier.notify(MembershipNotices.cancelled(membership));
 		return MembershipView.from(membership);
 	}
 
