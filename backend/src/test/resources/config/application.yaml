@@ -14,3 +14,6 @@ gym:
   classes:
     # Las pruebas llaman al generador de sesiones directamente, sin tareas en segundo plano.
     scheduler-enabled: false
+  notifications:
+    # Las pruebas envian los correos llamando al servicio directamente.
+    scheduler-enabled: false
