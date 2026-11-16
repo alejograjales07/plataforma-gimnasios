@@ -77,6 +77,12 @@ ningún aviso se pierde.
 
 - **Membresías:** una tarea revisa cada 15 minutos, pero solo crea avisos
   **desde las 8:00 de la mañana** (hora del gimnasio), para no enviar correos de madrugada.
+- Solo la **última** membresía de cada persona (sin renovación pagada), no
+  anulada y, si es ticketera, con entradas disponibles.
+- **Las membresías de 7 días o menos no reciben recordatorios** (por ejemplo,
+  el pase de un día). Aprobado el 2026-11-12.
+- Si el servidor estuvo apagado el día exacto, el aviso sale apenas vuelva, con
+  los días que realmente faltan; un aviso de "terminó" se envía hasta 3 días después.
 - **Clases:** se crea el recordatorio cuando faltan las horas configuradas.
 - Las reglas se configuran en `gym_settings` (migración V17), como las de la Etapa 9:
 
