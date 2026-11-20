@@ -121,9 +121,10 @@ ningún aviso se pierde.
 | 10.2 | V17, bandeja, preferencias y sus endpoints; primeros avisos: membresía registrada y anulada |
 | 10.3 | Envío por correo con reintentos (bandeja de salida) |
 | 10.4 | Recordatorios de vencimiento y aviso de membresía vencida |
-| 10.5 | Avisos de clases, clases personalizadas e instructores; recordatorio de clase |
-| 10.6 | Avisos de comunidad |
-| 10.7 | Limpieza de avisos antiguos y cierre de la etapa |
+| 10.5 | Avisos de clases grupales (cancelaciones) y recordatorio de clase |
+| 10.6 | Avisos de clases personalizadas e instructores |
+| 10.7 | Avisos de comunidad |
+| 10.8 | Limpieza de avisos antiguos y cierre de la etapa |
 
 ## 10. Fuera de alcance
 

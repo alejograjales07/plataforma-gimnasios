@@ -3,6 +3,7 @@ package co.gymplatform.classes.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,7 +16,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.gymmanagement.application.AccessControl;
+import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
 import co.gymplatform.gymmanagement.domain.Permissions;
+import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
@@ -28,8 +31,8 @@ import co.gymplatform.shared.text.PlainText;
  *   pasan a CANCELLED_BY_GYM y se liberan los cupos.
  * - Cambiar el instructor de una sesion (reemplazo por un dia).
  * Solo classes.manage en la sede y antes de que la sesion empiece. Auditado.
- * Los avisos a los miembros llegan con las notificaciones (Etapa 10); por
- * ahora lo ven en "Mis reservas" y en la seccion Clases, con el motivo.
+ * Cada persona con reserva recibe un aviso con el motivo (Etapa 10) y
+ * ademas lo ve en "Mis reservas" y en la seccion Clases.
  */
 @Service
 public class ClassSessionAdminService {
@@ -40,14 +43,19 @@ public class ClassSessionAdminService {
 	private final AccessControl accessControl;
 	private final InstructorQueryService instructorQueryService;
 	private final AuditLogService auditLogService;
+	private final Notifier notifier;
+	private final GymSettingsQueryService gymSettingsQueryService;
 	private final Clock clock;
 
 	public ClassSessionAdminService(JdbcTemplate jdbc, AccessControl accessControl,
-			InstructorQueryService instructorQueryService, AuditLogService auditLogService, Clock clock) {
+			InstructorQueryService instructorQueryService, AuditLogService auditLogService, Notifier notifier,
+			GymSettingsQueryService gymSettingsQueryService, Clock clock) {
 		this.jdbc = jdbc;
 		this.accessControl = accessControl;
 		this.instructorQueryService = instructorQueryService;
 		this.auditLogService = auditLogService;
+		this.notifier = notifier;
+		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.clock = clock;
 	}
 
@@ -134,21 +142,41 @@ public class ClassSessionAdminService {
 	}
 
 	/**
-	 * Cancela la sesion y sus reservas vigentes. Si alguien ya habia marcado
-	 * asistencia (30 minutos antes), se borra: la clase no se realizo.
+	 * Cancela la sesion y sus reservas vigentes, y avisa a cada persona que
+	 * tenia reserva. Si alguien ya habia marcado asistencia (30 minutos
+	 * antes), se borra: la clase no se realizo.
 	 */
 	private int cancelRows(UUID sessionId, UUID actorId, String reason, Instant now) {
-		int reservations = jdbc.update("""
+		List<Map<String, Object>> cancelled = jdbc.queryForList("""
 				UPDATE class_reservations
 				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancellation_reason = ?,
 				    attendance = NULL, attendance_marked_by = NULL, attendance_marked_at = NULL
-				WHERE session_id = ? AND status = 'BOOKED'""", Timestamp.from(now), reason, sessionId);
+				WHERE session_id = ? AND status = 'BOOKED'
+				RETURNING id, user_id""", Timestamp.from(now), reason, sessionId);
 		jdbc.update("""
 				UPDATE class_sessions
 				SET status = 'CANCELLED', cancelled_at = ?, cancelled_by = ?, cancellation_reason = ?,
 				    reserved_count = 0, updated_at = ?
 				WHERE id = ?""", Timestamp.from(now), actorId, reason, Timestamp.from(now), sessionId);
-		return reservations;
+		if (!cancelled.isEmpty()) {
+			ClassNotices.SessionInfo info = sessionInfo(sessionId);
+			ZoneId zone = gymSettingsQueryService.gymZone();
+			for (Map<String, Object> row : cancelled) {
+				notifier.notify(ClassNotices.sessionCancelled((UUID) row.get("user_id"), (UUID) row.get("id"), info,
+						reason, zone));
+			}
+		}
+		return cancelled.size();
+	}
+
+	/** Nombre de la clase, sede y hora de una sesion, para los avisos. */
+	ClassNotices.SessionInfo sessionInfo(UUID sessionId) {
+		return jdbc.queryForObject("""
+				SELECT s.id, t.name AS class_name, b.name AS branch_name, s.starts_at
+				FROM class_sessions s JOIN class_types t ON t.id = s.class_type_id JOIN branches b ON b.id = s.branch_id
+				WHERE s.id = ?""", (rs, i) -> new ClassNotices.SessionInfo(rs.getObject("id", UUID.class),
+				rs.getString("class_name"), rs.getString("branch_name"), rs.getTimestamp("starts_at").toInstant()),
+				sessionId);
 	}
 
 	/** Bloquea la sesion, exige el permiso en su sede y que siga programada y sin empezar. */
