@@ -46,11 +46,12 @@ public class CommentService {
 	private final SocialGraph socialGraph;
 	private final AccountQueryService accountQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
+	private final CommunityNotifier communityNotifier;
 	private final Clock clock;
 
 	public CommentService(JdbcTemplate jdbc, CommunityGuard communityGuard, PostService postService,
 			NewsService newsService, SocialGraph socialGraph, AccountQueryService accountQueryService,
-			GymSettingsQueryService gymSettingsQueryService, Clock clock) {
+			GymSettingsQueryService gymSettingsQueryService, CommunityNotifier communityNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.communityGuard = communityGuard;
 		this.postService = postService;
@@ -58,6 +59,7 @@ public class CommentService {
 		this.socialGraph = socialGraph;
 		this.accountQueryService = accountQueryService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
+		this.communityNotifier = communityNotifier;
 		this.clock = clock;
 	}
 
@@ -66,8 +68,10 @@ public class CommentService {
 	@Transactional
 	public CommentView commentOnPost(UUID me, UUID postId, String body) {
 		communityGuard.requireCanParticipate(me);
-		postService.requireInteractable(me, postId);
-		return insert(me, "post_id", postId, body);
+		UUID author = postService.requireInteractable(me, postId);
+		CommentView comment = insert(me, "post_id", postId, body);
+		communityNotifier.postCommented(postId, author, me, comment.body());
+		return comment;
 	}
 
 	@Transactional(readOnly = true)

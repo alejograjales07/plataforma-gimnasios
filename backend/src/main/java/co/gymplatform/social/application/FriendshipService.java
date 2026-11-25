@@ -48,11 +48,13 @@ public class FriendshipService {
 	private final SocialGraph socialGraph;
 	private final RateLimiter rateLimiter;
 	private final JdbcTemplate jdbc;
+	private final CommunityNotifier communityNotifier;
 	private final Clock clock;
 
 	public FriendshipService(CommunityGuard communityGuard, ProfileService profileService,
 			AccountQueryService accountQueryService, MembershipStatusService membershipStatusService,
-			SocialGraph socialGraph, RateLimiter rateLimiter, JdbcTemplate jdbc, Clock clock) {
+			SocialGraph socialGraph, RateLimiter rateLimiter, JdbcTemplate jdbc, CommunityNotifier communityNotifier,
+			Clock clock) {
 		this.communityGuard = communityGuard;
 		this.profileService = profileService;
 		this.accountQueryService = accountQueryService;
@@ -60,6 +62,7 @@ public class FriendshipService {
 		this.socialGraph = socialGraph;
 		this.rateLimiter = rateLimiter;
 		this.jdbc = jdbc;
+		this.communityNotifier = communityNotifier;
 		this.clock = clock;
 	}
 
@@ -96,6 +99,7 @@ public class FriendshipService {
 			throw new ConflictException("REQUEST_ALREADY_EXISTS", "Solicitud existente",
 					"Ya existe una solicitud entre ustedes. Actualiza e inténtalo de nuevo.");
 		}
+		communityNotifier.friendRequest(me, other.userId());
 		return new RelationshipView(other.alias(), Relationship.REQUEST_SENT);
 	}
 
@@ -221,11 +225,16 @@ public class FriendshipService {
 
 	// ---------------------------------------------------------------- ayudas
 
+	/** Acepta la solicitud pendiente y le avisa a quien la envio. */
 	private boolean accept(UUID requester, UUID addressee) {
-		return jdbc.update("""
+		boolean accepted = jdbc.update("""
 				UPDATE friendships SET status = 'ACCEPTED', responded_at = ?
 				WHERE requester_id = ? AND addressee_id = ? AND status = 'PENDING'""",
 				Timestamp.from(clock.instant()), requester, addressee) == 1;
+		if (accepted) {
+			communityNotifier.friendAccepted(requester, addressee);
+		}
+		return accepted;
 	}
 
 	/**
