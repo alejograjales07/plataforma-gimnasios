@@ -39,13 +39,15 @@ public class MembershipCancellationListener {
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final AuditLogService auditLogService;
 	private final Notifier notifier;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
 
 	public MembershipCancellationListener(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
 			GymSettingsQueryService gymSettingsQueryService, AuditLogService auditLogService, Notifier notifier,
-			Clock clock) {
+			PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.notifier = notifier;
+		this.personalClassNotifier = personalClassNotifier;
 		this.membershipStatusService = membershipStatusService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.auditLogService = auditLogService;
@@ -97,6 +99,8 @@ public class MembershipCancellationListener {
 						WHERE id = ?""", ts, event.actorId(), REASON, ts, b.get("id"));
 				jdbc.update("UPDATE instructor_slots SET status = 'OPEN', updated_at = ? WHERE id = ? AND status = 'BOOKED'",
 						ts, b.get("slot_id"));
+				// El instructor solo sabe que el gimnasio la cancelo, no por que.
+				personalClassNotifier.cancelledByGym((UUID) b.get("id"), null, true);
 				personal++;
 			}
 		}

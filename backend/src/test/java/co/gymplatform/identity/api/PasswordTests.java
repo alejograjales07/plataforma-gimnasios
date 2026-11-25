@@ -72,6 +72,9 @@ class PasswordTests {
 	void cleanDatabase() {
 		jdbc.update("DELETE FROM audit_logs");
 		jdbc.update("DELETE FROM user_roles");
+		// Avisos y preferencias antes que las cuentas (sus entregas se borran en cascada).
+		jdbc.update("DELETE FROM notifications");
+		jdbc.update("DELETE FROM notification_preferences");
 		jdbc.update("DELETE FROM users");
 	}
 

@@ -57,6 +57,13 @@ class PersonalBookingConcurrencyTests {
 		jdbc.update("DELETE FROM memberships WHERE plan_id = ?", plan);
 		jdbc.update("DELETE FROM membership_plans WHERE id = ?", plan);
 		jdbc.update("DELETE FROM member_verifications WHERE review_branch_id = ?", sede);
+		// Avisos y preferencias de estas personas (sus entregas se borran en cascada).
+		jdbc.update("""
+				DELETE FROM notifications WHERE user_id IN
+				    (SELECT id FROM users WHERE email LIKE 'concurrencia.pers.%@ejemplo.com')""");
+		jdbc.update("""
+				DELETE FROM notification_preferences WHERE user_id IN
+				    (SELECT id FROM users WHERE email LIKE 'concurrencia.pers.%@ejemplo.com')""");
 		jdbc.update("DELETE FROM users WHERE email LIKE 'concurrencia.pers.%@ejemplo.com'");
 		jdbc.update("DELETE FROM branches WHERE id = ?", sede);
 	}

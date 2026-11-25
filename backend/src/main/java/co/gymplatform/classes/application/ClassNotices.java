@@ -58,6 +58,11 @@ final class ClassNotices {
 				.withDedupKey("CLASS_REMINDER:" + reservationId);
 	}
 
+	/** Por ejemplo: "19:00". */
+	static String time(Instant instant, ZoneId zone) {
+		return TIME.format(instant.atZone(zone));
+	}
+
 	/** Por ejemplo: "martes 17 de noviembre a las 19:00". */
 	static String when(Instant instant, ZoneId zone) {
 		return DAY_AND_TIME.format(instant.atZone(zone));

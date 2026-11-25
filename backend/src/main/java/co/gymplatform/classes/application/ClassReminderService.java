@@ -15,11 +15,12 @@ import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
 import co.gymplatform.notifications.application.Notifier;
 
 /**
- * Recordatorio antes de una clase grupal reservada (Diseno 09, seccion 6).
+ * Recordatorio antes de una clase (Diseno 09, seccion 6): grupales
+ * reservadas y personalizadas confirmadas (al miembro y al instructor).
  * Se avisa cuando faltan las horas configuradas (2 por defecto; 0 = apagado).
  *
- * Quien reserva cuando ya falta menos que eso no recibe recordatorio: acaba
- * de reservar. Cada reserva recibe uno solo (clave unica).
+ * Quien reserva (o confirma) cuando ya falta menos que eso no recibe
+ * recordatorio: acaba de hacerlo. Cada reserva recibe uno solo (clave unica).
  */
 @Service
 public class ClassReminderService {
@@ -30,13 +31,15 @@ public class ClassReminderService {
 	private final JdbcTemplate jdbc;
 	private final Notifier notifier;
 	private final GymSettingsQueryService gymSettingsQueryService;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
 
 	public ClassReminderService(JdbcTemplate jdbc, Notifier notifier, GymSettingsQueryService gymSettingsQueryService,
-			Clock clock) {
+			PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.notifier = notifier;
 		this.gymSettingsQueryService = gymSettingsQueryService;
+		this.personalClassNotifier = personalClassNotifier;
 		this.clock = clock;
 	}
 
@@ -76,6 +79,20 @@ public class ClassReminderService {
 			if (notifier.notify(ClassNotices.groupClassReminder(c.userId(), c.reservationId(), c.session(), zone))) {
 				created++;
 			}
+		}
+		for (UUID bookingId : jdbc.queryForList("""
+				SELECT b.id
+				FROM personal_bookings b
+				JOIN instructor_slots s ON s.id = b.slot_id
+				JOIN users u ON u.id = b.member_id
+				WHERE b.status = 'CONFIRMED' AND u.status = 'ACTIVE'
+				  AND s.starts_at > ? AND s.starts_at <= ?
+				  AND b.confirmed_at <= s.starts_at - make_interval(hours => ?)
+				  AND NOT EXISTS (SELECT 1 FROM notifications x
+				                  WHERE x.dedup_key = 'PERSONAL_REMINDER:' || b.id::text || ':MEMBER')
+				ORDER BY s.starts_at, b.id
+				LIMIT ?""", UUID.class, Timestamp.from(now), Timestamp.from(now.plus(window)), hours, MAX_PER_RUN)) {
+			created += personalClassNotifier.reminder(bookingId);
 		}
 		return created;
 	}
