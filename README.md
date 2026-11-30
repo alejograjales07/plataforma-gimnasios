@@ -27,6 +27,7 @@ formal y controles de protección de datos.
 | 8 | Noticias y red social | Completada |
 | 8B | Clases y clases personalizadas | Completada |
 | 9 | Administración | Completada |
+| 10 | Notificaciones y recordatorios | Completada |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -114,7 +115,7 @@ equipo de desarrollo). Se cambia con `SERVER_PORT` en el `.env`.
 
 ### Correos en desarrollo (Mailpit)
 
-Los correos de verificación y recuperación no salen a Internet: los recibe
+Los correos (verificación, recuperación y avisos) no salen a Internet: los recibe
 Mailpit, un servidor de correo local (requiere Docker Desktop):
 
 ```powershell
@@ -123,7 +124,8 @@ docker compose up -d
 ```
 
 Bandeja de entrada: <http://localhost:8025>. Si Mailpit está apagado, el backend
-sigue funcionando y solo registra que el correo no se pudo enviar.
+sigue funcionando: los avisos quedan pendientes y se reintentan (1, 5, 15, 60 y
+240 minutos); los correos de cuenta se pueden pedir de nuevo.
 
 ### Primer administrador del gimnasio
 
@@ -209,7 +211,7 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /api/v1/admin/branches/{id}/deactivation-impact` | Cuántas clases, reservas y franjas futuras se cancelarían al desactivar (no cambia nada) | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/deactivate` | Desactivar una sede con motivo (`reason`); cancela en cascada lo futuro de la sede | Permiso `branches.manage` |
 | `POST /api/v1/admin/branches/{id}/activate` | Reactivar una sede (lo cancelado no vuelve) | Permiso `branches.manage` |
-| `GET` · `PUT /api/v1/admin/gym-settings` | Configuración del gimnasio: datos, zona horaria, días de gracia y reglas de clases y recepción | Permiso `gym.settings.manage` (global) |
+| `GET` · `PUT /api/v1/admin/gym-settings` | Configuración del gimnasio: datos, zona horaria, días de gracia, reglas de clases y recepción, avisos de vencimiento, recordatorio de clase y conservación de avisos | Permiso `gym.settings.manage` (global) |
 | `GET /api/v1/admin/audit-logs` | Auditoría con filtros (`from`, `to`, `action`, `entityType`, `branchId`, `actor`) y páginas de hasta 100; máximo 92 días | Permiso `audit.read` (global) |
 | `GET /api/v1/admin/dashboard[?branchId=]` | Indicadores de 30 días: miembros activos, por vencer, ventas, ocupación y asistencia a clases, clases personalizadas, instructores | Permiso `reports.read` (sin sede: solo global) |
 | `GET /api/v1/staff/memberships/expiring?branchId=[&days=]` | Miembros por vencer sin renovación pagada (teléfono solo con permiso de datos privados) | Permiso `memberships.register` en la sede |
@@ -226,6 +228,10 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `POST /api/v1/staff/memberships` | Registrar una membresía pagada (empieza hoy o al día siguiente del vencimiento vigente) | Permiso `memberships.register` en la sede |
 | `POST /api/v1/staff/memberships/{id}/cancel` | Anular una membresía con motivo (no se borra) | Permiso `memberships.manual_adjust` en la sede de venta |
 | `GET /api/v1/staff/members/{userId}/memberships?branchId=` | Historial de membresías de un cliente | Permiso `memberships.register` en la sede |
+| `GET /api/v1/me/notifications[?cursor=&unreadOnly=]` | Mi bandeja de avisos, de 20 en 20, la más reciente primero | Con sesión |
+| `GET /api/v1/me/notifications/unread-count` | Número de avisos sin leer | Con sesión |
+| `POST /api/v1/me/notifications/{id}/read` · `/read-all` | Marcar un aviso o todos como leídos | Con sesión (solo los míos) |
+| `GET` · `PUT /api/v1/me/notification-preferences` | Ver y cambiar el correo por grupo de avisos (queda registrado) | Con sesión |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
@@ -279,6 +285,7 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 06 – Comunidad: noticias, publicaciones, amistades y moderación](docs/diseno/06-comunidad.md)
 - [Diseño 07 – Clases grupales y clases personalizadas](docs/diseno/07-clases.md)
 - [Diseño 08 – Administración del gimnasio](docs/diseno/08-administracion.md)
+- [Diseño 09 – Notificaciones y recordatorios](docs/diseno/09-notificaciones.md)
 - [Gimnasio de referencia](docs/clientes/gimnasio-de-referencia.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
@@ -287,3 +294,4 @@ exigencia de tarjeta, uso comercial).
 - [Seguridad – Revisión de la Etapa 8](docs/seguridad/revision-etapa-8.md)
 - [Seguridad – Revisión de la Etapa 8B](docs/seguridad/revision-etapa-8b.md)
 - [Seguridad – Revisión de la Etapa 9](docs/seguridad/revision-etapa-9.md)
+- [Seguridad – Revisión de la Etapa 10](docs/seguridad/revision-etapa-10.md)

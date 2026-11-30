@@ -126,7 +126,23 @@ ningún aviso se pierde.
 | 10.7 | Avisos de comunidad |
 | 10.8 | Limpieza de avisos antiguos y cierre de la etapa |
 
-## 10. Fuera de alcance
+## 10. Decisiones tomadas durante la implementación (2026-11-06 a 2026-11-25)
+
+| Tema | Decisión |
+|---|---|
+| Orden de tareas | Los avisos de membresía registrada y anulada se adelantaron a la 10.2 para probar la bandeja con datos reales; clases se dividió en 10.5 (grupales) y 10.6 (personalizadas e instructores) |
+| Cursor de páginas | `FeedCursor` pasó de `social` a `shared/pagination/PageCursor`: notificaciones no debe depender de comunidad |
+| Tareas programadas | `@EnableScheduling` en `shared/config`; cada tarea se apaga con su propiedad. Envío de correos cada minuto, recordatorios de vencimiento cada 15 minutos (desde las 8:00), de clases cada 5 minutos, limpieza diaria a las 3:30 |
+| Preferencia al enviar | La preferencia se revisa al crear el aviso y otra vez justo antes de enviar el correo: si la persona lo apagó en ese minuto, no le llega |
+| Membresías cortas | Sin recordatorios para membresías de 7 días o menos, para la última membresía de cada persona y para ticketeras sin entradas |
+| Recordatorio de clase | No se envía a quien reservó (o confirmó) cuando ya faltaba menos que el plazo; las clases personalizadas avisan al miembro y al instructor |
+| Motivos internos | Anulación de membresía y retiro de un instructor: la otra parte recibe un texto neutro, sin el motivo interno |
+| Anulación con reservas | Un solo aviso con el total de reservas canceladas, además del aviso de membresía anulada |
+| Calificar | Al marcar una clase personalizada como realizada se invita a calificarla una sola vez, aunque se corrija el resultado |
+| Comunidad | Una solicitud entre las mismas dos personas se avisa una vez; los comentarios no crean otro aviso mientras el autor tenga uno sin leer de esa publicación |
+| Conservación | Se borra por lotes de 5.000, cada lote en su propia transacción |
+
+## 11. Fuera de alcance
 
 - Push al celular: Etapa 12 (app móvil).
 - Proveedor real de correo: Etapa 16 (despliegue), verificando plan gratuito y límites.
