@@ -31,13 +31,15 @@ public class ClassBranchDependents implements BranchDependents {
 	private final JdbcTemplate jdbc;
 	private final ClassSessionAdminService sessionAdminService;
 	private final NewsService newsService;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
 
 	public ClassBranchDependents(JdbcTemplate jdbc, ClassSessionAdminService sessionAdminService,
-			NewsService newsService, Clock clock) {
+			NewsService newsService, PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.sessionAdminService = sessionAdminService;
 		this.newsService = newsService;
+		this.personalClassNotifier = personalClassNotifier;
 		this.clock = clock;
 	}
 
@@ -82,12 +84,13 @@ public class ClassBranchDependents implements BranchDependents {
 		schedules.forEach(id -> newsService.withdrawSystemNews(NewsSource.CLASS_OPENED, id, reason));
 
 		// Clases personalizadas futuras: primero las reservas, luego las franjas.
-		int bookings = jdbc.update("""
+		List<UUID> bookings = jdbc.queryForList("""
 				UPDATE personal_bookings
 				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancelled_by = ?, cancellation_reason = ?, updated_at = ?
 				WHERE status IN ('REQUESTED', 'CONFIRMED')
-				  AND slot_id IN (SELECT id FROM instructor_slots WHERE branch_id = ? AND starts_at > ?)""", ts, actorId,
-				reason, ts, branchId, ts);
+				  AND slot_id IN (SELECT id FROM instructor_slots WHERE branch_id = ? AND starts_at > ?)
+				RETURNING id""", UUID.class, ts, actorId, reason, ts, branchId, ts);
+		bookings.forEach(id -> personalClassNotifier.cancelledByGym(id, reason, true));
 		int slots = jdbc.update("""
 				UPDATE instructor_slots SET status = 'CANCELLED', cancelled_at = ?, cancellation_reason = ?, updated_at = ?
 				WHERE branch_id = ? AND status <> 'CANCELLED' AND starts_at > ?""", ts, reason, ts, branchId, ts);
@@ -97,7 +100,7 @@ public class ClassBranchDependents implements BranchDependents {
 		cancelled.put("classSessions", sessions.sessions());
 		cancelled.put("classReservations", sessions.reservations());
 		cancelled.put("instructorSlots", slots);
-		cancelled.put("personalBookings", bookings);
+		cancelled.put("personalBookings", bookings.size());
 		return cancelled;
 	}
 

@@ -44,6 +44,13 @@ class StaffRoleConcurrencyTests {
 	void limpiar() {
 		jdbc.update("DELETE FROM audit_logs");
 		jdbc.update("DELETE FROM user_roles");
+		// Avisos y preferencias de estas personas (sus entregas se borran en cascada).
+		jdbc.update("""
+				DELETE FROM notifications WHERE user_id IN
+				    (SELECT id FROM users WHERE email LIKE 'concurrencia%@ejemplo.com')""");
+		jdbc.update("""
+				DELETE FROM notification_preferences WHERE user_id IN
+				    (SELECT id FROM users WHERE email LIKE 'concurrencia%@ejemplo.com')""");
 		jdbc.update("DELETE FROM users WHERE email LIKE 'concurrencia%@ejemplo.com'");
 	}
 

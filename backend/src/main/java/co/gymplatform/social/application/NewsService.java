@@ -26,6 +26,7 @@ import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 import co.gymplatform.shared.error.TooManyRequestsException;
+import co.gymplatform.shared.pagination.PageCursor;
 import co.gymplatform.shared.text.PlainText;
 import co.gymplatform.social.domain.NewsSource;
 
@@ -171,7 +172,7 @@ public class NewsService {
 	@Transactional(readOnly = true)
 	public NewsPage list(UUID viewerId, String cursor) {
 		requireReader(viewerId);
-		FeedCursor from = FeedCursor.parse(cursor);
+		PageCursor from = PageCursor.parse(cursor);
 		List<Object> args = new ArrayList<>(List.of(viewerId));
 		String where = "n.status = 'PUBLISHED'";
 		if (from != null) {
@@ -179,11 +180,11 @@ public class NewsService {
 			args.add(Timestamp.from(from.createdAt()));
 			args.add(from.id());
 		}
-		args.add(FeedCursor.PAGE_SIZE + 1);
+		args.add(PageCursor.PAGE_SIZE + 1);
 		List<NewsItem> items = query(where, args.toArray());
-		boolean more = items.size() > FeedCursor.PAGE_SIZE;
-		List<NewsItem> page = more ? items.subList(0, FeedCursor.PAGE_SIZE) : items;
-		String next = more ? new FeedCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
+		boolean more = items.size() > PageCursor.PAGE_SIZE;
+		List<NewsItem> page = more ? items.subList(0, PageCursor.PAGE_SIZE) : items;
+		String next = more ? new PageCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
 				.format() : null;
 		return new NewsPage(page, next);
 	}

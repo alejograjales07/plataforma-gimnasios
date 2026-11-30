@@ -53,17 +53,23 @@ public class InstructorAuthorizationService {
 	private final RoleAssignmentService roleAssignmentService;
 	private final MemberIdentityService memberIdentityService;
 	private final AuditLogService auditLogService;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
+
+	/** Lo que lee el miembro cuando se cancela su clase porque el instructor fue retirado. */
+	static final String REVOKED_MEMBER_REASON = "El instructor ya no está disponible en esta sede.";
 
 	public InstructorAuthorizationService(JdbcTemplate jdbc, AccessControl accessControl,
 			BranchQueryService branchQueryService, RoleAssignmentService roleAssignmentService,
-			MemberIdentityService memberIdentityService, AuditLogService auditLogService, Clock clock) {
+			MemberIdentityService memberIdentityService, AuditLogService auditLogService,
+			PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.accessControl = accessControl;
 		this.branchQueryService = branchQueryService;
 		this.roleAssignmentService = roleAssignmentService;
 		this.memberIdentityService = memberIdentityService;
 		this.auditLogService = auditLogService;
+		this.personalClassNotifier = personalClassNotifier;
 		this.clock = clock;
 	}
 
@@ -117,7 +123,9 @@ public class InstructorAuthorizationService {
 		roleAssignmentService.grantInstructorRole(instructorId, branchId, actorId);
 		auditLogService.record(actorId, "INSTRUCTOR_CREATED", "instructor_authorization", authorizationId, branchId,
 				null, Map.of("instructorType", "INTERNAL"));
-		return get(authorizationId);
+		AuthorizationView view = get(authorizationId);
+		personalClassNotifier.instructorApproved(instructorId, authorizationId, view.branchName());
+		return view;
 	}
 
 	// ------------------------------------------------------------ decisiones
@@ -145,7 +153,9 @@ public class InstructorAuthorizationService {
 		roleAssignmentService.grantInstructorRole(instructorId, branchId, actorId);
 		auditLogService.record(actorId, "INSTRUCTOR_APPROVED", "instructor_authorization", authorizationId, branchId,
 				Map.of("status", "PENDING"), Map.of("status", "APPROVED"));
-		return get(authorizationId);
+		AuthorizationView view = get(authorizationId);
+		personalClassNotifier.instructorApproved(instructorId, authorizationId, view.branchName());
+		return view;
 	}
 
 	@Transactional
@@ -156,7 +166,10 @@ public class InstructorAuthorizationService {
 		auditLogService.record(actorId, "INSTRUCTOR_REJECTED", "instructor_authorization", authorizationId,
 				(UUID) row.get("branch_id"), Map.of("status", "PENDING"),
 				Map.of("status", "REJECTED", "reason", cleanReason));
-		return get(authorizationId);
+		AuthorizationView view = get(authorizationId);
+		personalClassNotifier.instructorRejected((UUID) row.get("instructor_user_id"), authorizationId,
+				view.branchName(), cleanReason);
+		return view;
 	}
 
 	@Transactional
@@ -172,13 +185,16 @@ public class InstructorAuthorizationService {
 		roleAssignmentService.revokeInstructorRole(instructorId, branchId, actorId);
 
 		// Clases personalizadas futuras en esa sede: se cancelan las reservas y las franjas.
-		int bookings = jdbc.update("""
+		List<UUID> cancelledBookings = jdbc.queryForList("""
 				UPDATE personal_bookings
 				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancelled_by = ?, cancellation_reason = ?, updated_at = ?
 				WHERE status IN ('REQUESTED', 'CONFIRMED')
 				  AND slot_id IN (SELECT id FROM instructor_slots
-				                  WHERE instructor_user_id = ? AND branch_id = ? AND starts_at > ?)""", ts, actorId,
-				cleanReason, ts, instructorId, branchId, ts);
+				                  WHERE instructor_user_id = ? AND branch_id = ? AND starts_at > ?)
+				RETURNING id""", UUID.class, ts, actorId, cleanReason, ts, instructorId, branchId, ts);
+		int bookings = cancelledBookings.size();
+		// Al miembro no se le cuenta el motivo interno del retiro.
+		cancelledBookings.forEach(id -> personalClassNotifier.cancelledByGym(id, REVOKED_MEMBER_REASON, false));
 		int slots = jdbc.update("""
 				UPDATE instructor_slots SET status = 'CANCELLED', cancelled_at = ?, cancellation_reason = ?, updated_at = ?
 				WHERE instructor_user_id = ? AND branch_id = ? AND status <> 'CANCELLED' AND starts_at > ?""", ts,
@@ -200,7 +216,10 @@ public class InstructorAuthorizationService {
 		after.put("groupSessionsWithoutInstructor", sessions);
 		auditLogService.record(actorId, "INSTRUCTOR_REVOKED", "instructor_authorization", authorizationId, branchId,
 				Map.of("status", "APPROVED"), after);
-		return new Revocation(get(authorizationId), bookings, slots, sessions);
+		AuthorizationView view = get(authorizationId);
+		personalClassNotifier.instructorRevoked(instructorId, authorizationId, view.branchName(), cleanReason,
+				bookings);
+		return new Revocation(view, bookings, slots, sessions);
 	}
 
 	// ---------------------------------------------------------------- ayudas

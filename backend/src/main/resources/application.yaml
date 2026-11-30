@@ -95,6 +95,12 @@ gym:
     # GET/PUT /api/v1/admin/gym-settings (Diseno 08). Aqui solo queda:
     # generacion automatica de sesiones y vencimiento de solicitudes.
     scheduler-enabled: true
+  notifications:
+    # Envio de los correos pendientes de los avisos (Diseno 09, seccion 5).
+    scheduler-enabled: true
+    delivery-interval-ms: 60000
+    delivery-initial-delay-ms: 30000
+    delivery-batch-size: 50
 
 # Documentacion de la API (OpenAPI / Swagger UI): APAGADA por defecto.
 # Solo el perfil "local" la enciende (Diseno 05 y 08).

@@ -87,6 +87,20 @@ public class GymSettings {
 	@Column(name = "expiring_soon_days", nullable = false)
 	private short expiringSoonDays = (short) GymRules.DEFAULTS.expiringSoonDays();
 
+	// ---- Recordatorios y conservacion de avisos (V17, Diseno 09) ----
+
+	@Column(name = "membership_reminder_first_days", nullable = false)
+	private short membershipReminderFirstDays = (short) GymRules.DEFAULTS.membershipReminderFirstDays();
+
+	@Column(name = "membership_reminder_second_days", nullable = false)
+	private short membershipReminderSecondDays = (short) GymRules.DEFAULTS.membershipReminderSecondDays();
+
+	@Column(name = "class_reminder_hours", nullable = false)
+	private short classReminderHours = (short) GymRules.DEFAULTS.classReminderHours();
+
+	@Column(name = "notification_retention_days", nullable = false)
+	private short notificationRetentionDays = (short) GymRules.DEFAULTS.notificationRetentionDays();
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -112,7 +126,7 @@ public class GymSettings {
 
 	/**
 	 * Cambia los datos editables desde el panel. Los rangos los validan el
-	 * servicio y, ademas, las restricciones de la base de datos (V6 y V15).
+	 * servicio y, ademas, las restricciones de la base de datos (V6, V15 y V17).
 	 */
 	public void update(String newName, String newLegalName, String newTaxId, String newTimezone,
 			String newContactEmail, String newContactPhone, int newGraceDays, GymRules rules) {
@@ -134,12 +148,17 @@ public class GymSettings {
 		this.instructorSlotsAheadDays = (short) rules.instructorSlotsAheadDays();
 		this.ratingWindowDays = (short) rules.ratingWindowDays();
 		this.expiringSoonDays = (short) rules.expiringSoonDays();
+		this.membershipReminderFirstDays = (short) rules.membershipReminderFirstDays();
+		this.membershipReminderSecondDays = (short) rules.membershipReminderSecondDays();
+		this.classReminderHours = (short) rules.classReminderHours();
+		this.notificationRetentionDays = (short) rules.notificationRetentionDays();
 	}
 
 	public GymRules rules() {
 		return new GymRules(classBookingWindowDays, classCancelBeforeHours, maxActiveReservations,
 				classSessionsAheadWeeks, personalCancelBeforeHours, instructorSlotsAheadDays, ratingWindowDays,
-				expiringSoonDays);
+				expiringSoonDays, membershipReminderFirstDays, membershipReminderSecondDays, classReminderHours,
+				notificationRetentionDays);
 	}
 
 	/** Para la auditoria (antes / despues). Son datos del negocio, no de personas. */

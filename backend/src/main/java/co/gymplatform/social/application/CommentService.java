@@ -20,6 +20,7 @@ import co.gymplatform.identity.application.AccountQueryService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 import co.gymplatform.shared.error.TooManyRequestsException;
+import co.gymplatform.shared.pagination.PageCursor;
 import co.gymplatform.shared.text.PlainText;
 
 /**
@@ -45,11 +46,12 @@ public class CommentService {
 	private final SocialGraph socialGraph;
 	private final AccountQueryService accountQueryService;
 	private final GymSettingsQueryService gymSettingsQueryService;
+	private final CommunityNotifier communityNotifier;
 	private final Clock clock;
 
 	public CommentService(JdbcTemplate jdbc, CommunityGuard communityGuard, PostService postService,
 			NewsService newsService, SocialGraph socialGraph, AccountQueryService accountQueryService,
-			GymSettingsQueryService gymSettingsQueryService, Clock clock) {
+			GymSettingsQueryService gymSettingsQueryService, CommunityNotifier communityNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.communityGuard = communityGuard;
 		this.postService = postService;
@@ -57,6 +59,7 @@ public class CommentService {
 		this.socialGraph = socialGraph;
 		this.accountQueryService = accountQueryService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
+		this.communityNotifier = communityNotifier;
 		this.clock = clock;
 	}
 
@@ -65,15 +68,17 @@ public class CommentService {
 	@Transactional
 	public CommentView commentOnPost(UUID me, UUID postId, String body) {
 		communityGuard.requireCanParticipate(me);
-		postService.requireInteractable(me, postId);
-		return insert(me, "post_id", postId, body);
+		UUID author = postService.requireInteractable(me, postId);
+		CommentView comment = insert(me, "post_id", postId, body);
+		communityNotifier.postCommented(postId, author, me, comment.body());
+		return comment;
 	}
 
 	@Transactional(readOnly = true)
 	public CommentPage postComments(UUID me, UUID postId, String cursor) {
 		communityGuard.requireMember(me);
 		UUID postAuthor = postService.requireInteractable(me, postId);
-		return page(me, "c.post_id = ?", postId, FeedCursor.parse(cursor), postAuthor);
+		return page(me, "c.post_id = ?", postId, PageCursor.parse(cursor), postAuthor);
 	}
 
 	// -------------------------------------------------------------- noticias
@@ -90,7 +95,7 @@ public class CommentService {
 	public CommentPage newsComments(UUID me, UUID newsId, String cursor) {
 		newsService.requireReader(me);
 		newsService.requirePublished(newsId);
-		return page(me, "c.news_id = ?", newsId, FeedCursor.parse(cursor), null);
+		return page(me, "c.news_id = ?", newsId, PageCursor.parse(cursor), null);
 	}
 
 	// ----------------------------------------------------------------- borrar
@@ -180,7 +185,7 @@ public class CommentService {
 	}
 
 	/** Del mas antiguo al mas reciente (como una conversacion). */
-	private CommentPage page(UUID me, String where, UUID targetId, FeedCursor from, UUID postAuthor) {
+	private CommentPage page(UUID me, String where, UUID targetId, PageCursor from, UUID postAuthor) {
 		List<Object> args = new ArrayList<>(List.of(targetId));
 		String sql = "SELECT c.id, c.author_id, c.body, c.created_at FROM comments c WHERE c.status = 'VISIBLE' AND "
 				+ where;
@@ -190,14 +195,14 @@ public class CommentService {
 			args.add(from.id());
 		}
 		sql += " ORDER BY c.created_at, c.id LIMIT ?";
-		args.add(FeedCursor.PAGE_SIZE + 1);
+		args.add(PageCursor.PAGE_SIZE + 1);
 		Set<UUID> blocked = socialGraph.blockedEitherWayWith(me);
 		List<Row> rows = jdbc.query(sql, (rs, i) -> new Row(rs.getObject("id", UUID.class),
 				rs.getObject("author_id", UUID.class), rs.getString("body"), rs.getTimestamp("created_at").toInstant()),
 				args.toArray());
-		boolean more = rows.size() > FeedCursor.PAGE_SIZE;
-		List<Row> page = more ? rows.subList(0, FeedCursor.PAGE_SIZE) : rows;
-		String next = more ? new FeedCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
+		boolean more = rows.size() > PageCursor.PAGE_SIZE;
+		List<Row> page = more ? rows.subList(0, PageCursor.PAGE_SIZE) : rows;
+		String next = more ? new PageCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
 				.format() : null;
 		Map<UUID, String> aliases = accountQueryService.aliasesOf(page.stream().map(Row::authorId).distinct().toList());
 		List<CommentView> items = page.stream().filter(r -> !blocked.contains(r.authorId()))

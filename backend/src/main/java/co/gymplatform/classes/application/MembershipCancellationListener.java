@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import co.gymplatform.gymmanagement.application.GymSettingsQueryService;
 import co.gymplatform.memberships.application.MembershipCancelledEvent;
 import co.gymplatform.memberships.application.MembershipStatusService;
+import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.shared.audit.AuditLogService;
 
 /**
@@ -37,11 +38,16 @@ public class MembershipCancellationListener {
 	private final MembershipStatusService membershipStatusService;
 	private final GymSettingsQueryService gymSettingsQueryService;
 	private final AuditLogService auditLogService;
+	private final Notifier notifier;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
 
 	public MembershipCancellationListener(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
-			GymSettingsQueryService gymSettingsQueryService, AuditLogService auditLogService, Clock clock) {
+			GymSettingsQueryService gymSettingsQueryService, AuditLogService auditLogService, Notifier notifier,
+			PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
+		this.notifier = notifier;
+		this.personalClassNotifier = personalClassNotifier;
 		this.membershipStatusService = membershipStatusService;
 		this.gymSettingsQueryService = gymSettingsQueryService;
 		this.auditLogService = auditLogService;
@@ -93,6 +99,8 @@ public class MembershipCancellationListener {
 						WHERE id = ?""", ts, event.actorId(), REASON, ts, b.get("id"));
 				jdbc.update("UPDATE instructor_slots SET status = 'OPEN', updated_at = ? WHERE id = ? AND status = 'BOOKED'",
 						ts, b.get("slot_id"));
+				// El instructor solo sabe que el gimnasio la cancelo, no por que.
+				personalClassNotifier.cancelledByGym((UUID) b.get("id"), null, true);
 				personal++;
 			}
 		}
@@ -103,6 +111,8 @@ public class MembershipCancellationListener {
 			after.put("cancelledPersonalBookings", personal);
 			auditLogService.record(event.actorId(), "CLASS_BOOKINGS_CANCELLED_BY_MEMBERSHIP", "membership",
 					event.membershipId(), null, null, after);
+			// Un solo aviso con el total (ademas del aviso de membresia anulada).
+			notifier.notify(ClassNotices.bookingsCancelledByMembership(userId, group + personal));
 		}
 	}
 

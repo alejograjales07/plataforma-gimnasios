@@ -1,7 +1,9 @@
 # Requisitos – Notificaciones y recordatorios
 
 - **Fecha:** 2026-10-24
-- **Estado:** Backlog. Canales gratuitos planificados; WhatsApp/SMS sujetos a viabilidad.
+- **Estado:** Fase 1 implementada en la Etapa 10 (bandeja y correo; ver
+  [Diseño 09](../diseno/09-notificaciones.md)). Push en la Etapa 12. WhatsApp/SMS
+  sujetos a viabilidad.
 - **Módulo:** `notifications`
 
 ## 1. Objetivo

@@ -22,6 +22,7 @@ import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 import co.gymplatform.shared.error.TooManyRequestsException;
+import co.gymplatform.shared.pagination.PageCursor;
 import co.gymplatform.shared.text.PlainText;
 
 /**
@@ -136,7 +137,7 @@ public class PostService {
 		String where = """
 				((p.author_id = ? AND p.status IN ('VISIBLE', 'HIDDEN_BY_MODERATION'))
 				 OR (p.status = 'VISIBLE' AND p.author_id IN (%s)))""".formatted(FRIENDS_OF);
-		return page(me, where, List.of(me, me, me, me), FeedCursor.parse(cursor));
+		return page(me, where, List.of(me, me, me, me), PageCursor.parse(cursor));
 	}
 
 	/** Publicaciones de una persona: solo si soy yo o somos amigos (si no, lista vacia). */
@@ -147,7 +148,7 @@ public class PostService {
 		UUID author = profile.userId();
 		if (author.equals(me)) {
 			return page(me, "p.author_id = ? AND p.status IN ('VISIBLE', 'HIDDEN_BY_MODERATION')", List.of(me),
-					FeedCursor.parse(cursor));
+					PageCursor.parse(cursor));
 		}
 		if (socialGraph.isBlockedEitherWay(me, author)) {
 			throw memberNotFound();
@@ -155,7 +156,7 @@ public class PostService {
 		if (!socialGraph.areFriends(me, author)) {
 			return new PostPage(List.of(), null);
 		}
-		return page(me, "p.author_id = ? AND p.status = 'VISIBLE'", List.of(author), FeedCursor.parse(cursor));
+		return page(me, "p.author_id = ? AND p.status = 'VISIBLE'", List.of(author), PageCursor.parse(cursor));
 	}
 
 	/**
@@ -195,16 +196,16 @@ public class PostService {
 				&& !socialGraph.isBlockedEitherWay(me, row.authorId());
 	}
 
-	private PostPage page(UUID me, String where, List<Object> whereArgs, FeedCursor from) {
+	private PostPage page(UUID me, String where, List<Object> whereArgs, PageCursor from) {
 		List<PostView> items = query(me, where, whereArgs, from).stream().map(Row::view).toList();
-		boolean more = items.size() > FeedCursor.PAGE_SIZE;
-		List<PostView> page = more ? items.subList(0, FeedCursor.PAGE_SIZE) : items;
-		String next = more ? new FeedCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
+		boolean more = items.size() > PageCursor.PAGE_SIZE;
+		List<PostView> page = more ? items.subList(0, PageCursor.PAGE_SIZE) : items;
+		String next = more ? new PageCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).id())
 				.format() : null;
 		return new PostPage(page, next);
 	}
 
-	private List<Row> query(UUID me, String where, List<Object> whereArgs, FeedCursor from) {
+	private List<Row> query(UUID me, String where, List<Object> whereArgs, PageCursor from) {
 		List<Object> args = new ArrayList<>();
 		args.add(me);
 		args.addAll(whereArgs);
@@ -215,7 +216,7 @@ public class PostService {
 			args.add(from.id());
 		}
 		sql += " ORDER BY p.created_at DESC, p.id DESC LIMIT ?";
-		args.add(FeedCursor.PAGE_SIZE + 1);
+		args.add(PageCursor.PAGE_SIZE + 1);
 		List<Row> rows = jdbc.query(sql, (rs, i) -> {
 			UUID author = rs.getObject("author_id", UUID.class);
 			return new Row(author, new PostView(rs.getObject("id", UUID.class), null, rs.getString("body"),

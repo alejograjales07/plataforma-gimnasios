@@ -73,13 +73,14 @@ public class PersonalBookingService {
 	private final AccountQueryService accountQueryService;
 	private final MemberIdentityService memberIdentityService;
 	private final ClassRules properties;
+	private final PersonalClassNotifier personalClassNotifier;
 	private final Clock clock;
 
 	public PersonalBookingService(JdbcTemplate jdbc, MembershipStatusService membershipStatusService,
 			InstructorSlotService slotService, InstructorQueryService instructorQueryService,
 			BranchQueryService branchQueryService, GymSettingsQueryService gymSettingsQueryService,
 			AccountQueryService accountQueryService, MemberIdentityService memberIdentityService,
-			ClassRules properties, Clock clock) {
+			ClassRules properties, PersonalClassNotifier personalClassNotifier, Clock clock) {
 		this.jdbc = jdbc;
 		this.membershipStatusService = membershipStatusService;
 		this.slotService = slotService;
@@ -89,6 +90,7 @@ public class PersonalBookingService {
 		this.accountQueryService = accountQueryService;
 		this.memberIdentityService = memberIdentityService;
 		this.properties = properties;
+		this.personalClassNotifier = personalClassNotifier;
 		this.clock = clock;
 	}
 
@@ -146,6 +148,7 @@ public class PersonalBookingService {
 				                               updated_at)
 				VALUES (?, ?, ?, ?, ?, ?) RETURNING id""", UUID.class, slotId, memberId, instructorId,
 				slot.get("price_cop"), Timestamp.from(now), Timestamp.from(now));
+		personalClassNotifier.requested(id);
 		return memberView(memberId, id);
 	}
 
@@ -168,6 +171,7 @@ public class PersonalBookingService {
 							+ " horas antes. Comunícate con el instructor.");
 		}
 		cancelRow(bookingId, (UUID) row.get("slot_id"), "CANCELLED_BY_MEMBER", memberId, null, startsAt, now);
+		personalClassNotifier.cancelledByMember(bookingId);
 		return memberView(memberId, bookingId);
 	}
 
@@ -197,6 +201,7 @@ public class PersonalBookingService {
 		slotService.requireInstructorAt(instructorId, (UUID) row.get("branch_id"));
 		jdbc.update("UPDATE personal_bookings SET status = 'CONFIRMED', confirmed_at = ?, updated_at = ? WHERE id = ?",
 				Timestamp.from(now), Timestamp.from(now), bookingId);
+		personalClassNotifier.confirmed(bookingId);
 		return instructorView(instructorId, bookingId);
 	}
 
@@ -217,6 +222,7 @@ public class PersonalBookingService {
 		String cleanReason = ClassSessionAdminService.requireReason(reason);
 		cancelRow(bookingId, (UUID) row.get("slot_id"), "CANCELLED_BY_INSTRUCTOR", instructorId, cleanReason, startsAt,
 				now);
+		personalClassNotifier.cancelledByInstructor(bookingId, "REQUESTED".equals(status), cleanReason);
 		return instructorView(instructorId, bookingId);
 	}
 
@@ -248,6 +254,9 @@ public class PersonalBookingService {
 		}
 		jdbc.update("UPDATE personal_bookings SET status = ?, outcome_at = ?, updated_at = ? WHERE id = ?", outcome,
 				Timestamp.from(now), Timestamp.from(now), bookingId);
+		if ("COMPLETED".equals(outcome)) {
+			personalClassNotifier.completed(bookingId, properties.ratingWindowDays());
+		}
 		return instructorView(instructorId, bookingId);
 	}
 
@@ -271,10 +280,12 @@ public class PersonalBookingService {
 				SET status = 'CANCELLED_BY_GYM', cancelled_at = ?, cancellation_reason = ?, updated_at = ?
 				FROM instructor_slots s
 				WHERE s.id = b.slot_id AND b.status = 'REQUESTED' AND s.starts_at <= ?
-				RETURNING b.slot_id""", Timestamp.from(now), EXPIRED_REASON, Timestamp.from(now), Timestamp.from(now));
+				RETURNING b.id, b.slot_id""", Timestamp.from(now), EXPIRED_REASON, Timestamp.from(now),
+				Timestamp.from(now));
 		for (Map<String, Object> row : expired) {
 			jdbc.update("UPDATE instructor_slots SET status = 'OPEN', updated_at = ? WHERE id = ? AND status = 'BOOKED'",
 					Timestamp.from(now), row.get("slot_id"));
+			personalClassNotifier.expired((UUID) row.get("id"));
 		}
 		return expired.size();
 	}
