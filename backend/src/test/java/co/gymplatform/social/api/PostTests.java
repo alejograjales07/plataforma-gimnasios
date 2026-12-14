@@ -237,7 +237,13 @@ class PostTests {
 				today.minusDays(11), betoId);
 
 		getAs("/api/v1/feed", ana).andExpect(jsonPath("$.items[0].body").value("Mi último entreno del mes"));
-		// Beto, vencido, no entra a la comunidad hasta renovar.
+		// Beto, vencido, sigue en la comunidad (Diseno 10, seccion 9)...
+		getAs("/api/v1/feed", beto).andExpect(status().isOk());
+		// ...hasta que el gimnasio exija membresia vigente.
+		jdbc.update("""
+				INSERT INTO gym_settings (id, name, community_requires_active_membership)
+				VALUES (1, 'Gimnasio Muro', true)
+				ON CONFLICT (id) DO UPDATE SET community_requires_active_membership = true""");
 		getAs("/api/v1/feed", beto)
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("MEMBERSHIP_REQUIRED"));

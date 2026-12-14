@@ -101,6 +101,11 @@ public class GymSettings {
 	@Column(name = "notification_retention_days", nullable = false)
 	private short notificationRetentionDays = (short) GymRules.DEFAULTS.notificationRetentionDays();
 
+	// ---- Acceso a la comunidad (V18, Diseno 10) ----
+
+	@Column(name = "community_requires_active_membership", nullable = false)
+	private boolean communityRequiresActiveMembership = GymRules.DEFAULTS.communityRequiresActiveMembership();
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -152,13 +157,14 @@ public class GymSettings {
 		this.membershipReminderSecondDays = (short) rules.membershipReminderSecondDays();
 		this.classReminderHours = (short) rules.classReminderHours();
 		this.notificationRetentionDays = (short) rules.notificationRetentionDays();
+		this.communityRequiresActiveMembership = rules.communityRequiresActiveMembership();
 	}
 
 	public GymRules rules() {
 		return new GymRules(classBookingWindowDays, classCancelBeforeHours, maxActiveReservations,
 				classSessionsAheadWeeks, personalCancelBeforeHours, instructorSlotsAheadDays, ratingWindowDays,
 				expiringSoonDays, membershipReminderFirstDays, membershipReminderSecondDays, classReminderHours,
-				notificationRetentionDays);
+				notificationRetentionDays, communityRequiresActiveMembership);
 	}
 
 	/** Para la auditoria (antes / despues). Son datos del negocio, no de personas. */

@@ -194,9 +194,10 @@ class NewsTests {
 	void unMiembroNoPublicaYSinMembresiaNoSeVeElInicio() throws Exception {
 		postJson("/api/v1/admin/news", news("Pirata", null), tokenAna).andExpect(status().isForbidden());
 
+		// Beto nunca fue vinculado en recepcion: no entra a la comunidad.
 		home(login("beto@ejemplo.com"))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.code").value("MEMBERSHIP_REQUIRED"));
+				.andExpect(jsonPath("$.code").value("MEMBER_NOT_LINKED"));
 	}
 
 	@Test

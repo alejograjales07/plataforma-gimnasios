@@ -17,7 +17,9 @@ import co.gymplatform.shared.error.ForbiddenException;
  * Puerta de entrada a la comunidad (Diseno 06, secciones 2 y 9). Se aplica
  * en el BACKEND en cada operacion; la app no decide quien entra.
  *
- * - requireMember: leer. Solo miembros activos (vinculados y con membresia vigente).
+ * - requireMember: leer. Miembros vinculados en recepcion. Desde el
+ *   2026-12-14 (Diseno 10, seccion 9) no hace falta la membresia vigente,
+ *   salvo que el gimnasio encienda "communityRequiresActiveMembership".
  * - requireCanParticipate: publicar, comentar, dar "me gusta", invitar.
  *   Ademas exige no tener una restriccion de moderacion vigente.
  */
@@ -39,7 +41,12 @@ public class CommunityGuard {
 	}
 
 	public void requireMember(UUID userId) {
-		membershipStatusService.requireActiveMember(userId);
+		if (gymSettingsQueryService.rules().communityRequiresActiveMembership()) {
+			membershipStatusService.requireActiveMember(userId);
+		}
+		else {
+			membershipStatusService.requireLinkedMember(userId);
+		}
 	}
 
 	public void requireCanParticipate(UUID userId) {

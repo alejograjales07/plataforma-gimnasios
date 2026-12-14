@@ -1,0 +1,123 @@
+# Diseño 10 – Pagos y acceso a la comunidad
+
+- **Fecha:** 2026-12-14
+- **Estado:** Aprobado (2026-12-14)
+- **Etapa:** 11
+- **Módulos:** `payments` (nuevo), `memberships`, `social`
+
+## 1. Objetivo
+
+1. Que un miembro pueda **comprar o renovar su membresía en línea** (en modo de
+   pruebas mientras desarrollamos) y que la membresía se active sola, de forma
+   segura, cuando la pasarela confirme el pago.
+2. Que **recepción y administración registren los pagos hechos en el gimnasio**
+   (efectivo, transferencia o datáfono), con el medio de pago, y puedan
+   cuadrar la caja del día.
+3. Que la **comunidad quede abierta** a los miembros con la mensualidad vencida
+   (decisión del 2026-12-14, sección 9).
+
+## 2. Alcance
+
+- **Solo membresías.** Las clases personalizadas se siguen pagando directamente
+  al instructor: cobrar por terceros trae obligaciones legales y tributarias.
+- Solo pueden comprar en línea los **miembros vinculados** (cuenta verificada en
+  recepción con el documento físico), igual que en recepción.
+- El gimnasio decide qué planes se venden en línea: casilla **"Se vende en
+  línea"** en cada plan, **apagada por defecto**.
+
+## 3. Un registro para todos los pagos
+
+Todo pago queda en una tabla `payments`, sin importar cómo entró:
+
+| Canal | Medio | Quién lo registra |
+|---|---|---|
+| En el gimnasio | Efectivo, transferencia o datáfono | Recepción o administración (permiso `memberships.register` en la sede) |
+| En línea | Lo que ofrezca la pasarela (tarjeta, PSE, Nequi…) | La confirmación de la pasarela |
+
+- El **valor** siempre sale del precio del plan en el servidor; nunca lo envía la app.
+- Una transferencia guarda su **referencia** (número del comprobante).
+- **Anular** una membresía (Etapa 7) marca su pago como **reversado**; el pago
+  nunca se borra.
+- **Caja del día:** recepción y administración ven los pagos de su sede en un
+  día, con totales por medio de pago y por empleado, para cuadrar el efectivo.
+- Las membresías vendidas antes de esta etapa no tienen pago registrado; se
+  muestran como "sin registro de pago".
+
+## 4. Compra en línea
+
+1. El miembro elige plan y **sede** (la sede resuelve el pendiente de la
+   Etapa 9: las compras en línea aparecen en "por vencer" y en los indicadores).
+2. El backend crea una **orden** con el precio del plan y la manda a la pasarela.
+3. El miembro paga **en la página de la pasarela**. La app nunca recibe ni
+   guarda datos de tarjetas.
+4. La pasarela confirma. El backend valida la **firma**, el **monto**, la
+   **moneda** y que la orden exista y siga pendiente.
+5. Solo entonces se crea la membresía, con las mismas reglas de fechas de
+   recepción (empieza hoy o al día siguiente del último día pagado).
+6. Cada confirmación se procesa **una sola vez**, aunque llegue repetida.
+7. Una orden sin pagar **vence a los 60 minutos**.
+8. Avisos: "Pago aprobado: tu membresía está activa" y "Pago rechazado".
+
+Para desarrollar en `localhost`, donde la pasarela no puede llamar al backend,
+el estado del pago también se puede **consultar** a la pasarela cuando la
+persona vuelve a la app.
+
+## 5. Pasarelas intercambiables
+
+Una interfaz `PaymentGateway` con dos adaptadores:
+
+| Adaptador | Uso | Costo |
+|---|---|---|
+| **Simulada** | Página de pago de prueba servida por el propio backend, con "Aprobar" y "Rechazar". La usan las pruebas automáticas | Gratis, sin internet |
+| **PayU (modo de pruebas)** | Integración real con credenciales y tarjetas de prueba públicas | Gratis, sin registro |
+
+La pasarela de producción la elige el gimnasio (por ejemplo Wompi, que exige su
+RUT y su cuenta bancaria). Cambiarla solo requiere un adaptador nuevo.
+
+## 6. Estados
+
+- **Orden en línea:** `PENDING` → `APPROVED` / `DECLINED` / `EXPIRED` / `ERROR`.
+- **Pago:** `COMPLETED` → `REVERSED` (si se anula la membresía).
+
+## 7. Seguridad
+
+- Las credenciales de la pasarela van en variables de entorno, nunca en el
+  repositorio (las de prueba de PayU son públicas, pero se tratan igual).
+- La confirmación es pública (la llama la pasarela), así que se valida por firma
+  y límite de solicitudes; una firma inválida responde 400 y queda en el registro.
+- Se guarda el resumen de cada confirmación sin datos de tarjeta ni del pagador.
+- Registrar un pago en el gimnasio y anularlo quedan en la auditoría.
+- Un miembro solo ve sus propias órdenes (404 para las ajenas).
+
+## 8. Tareas
+
+| Tarea | Contenido |
+|---|---|
+| 11.1 | Este diseño |
+| 11.2 | Comunidad abierta sin membresía vigente (con interruptor) |
+| 11.3 | Pagos en el gimnasio: medio de pago, reversos y caja del día |
+| 11.4 | Planes en línea, órdenes y pasarela simulada |
+| 11.5 | Confirmación segura, activación de la membresía y avisos |
+| 11.6 | PayU en modo de pruebas |
+| 11.7 | Vencimiento de órdenes y cierre de la etapa |
+
+## 9. Cambio en la comunidad (decisión del 2026-12-14)
+
+La red social es un **incentivo para pagar, no una obligación** mientras los
+miembros la adoptan:
+
+- Entran a la comunidad **todos los miembros vinculados**, tengan o no la
+  mensualidad al día.
+- Se mantiene la vinculación: una cuenta que nunca fue verificada en recepción
+  no entra (evita perfiles de personas ajenas al gimnasio).
+- Se mantienen las restricciones de moderación y los bloqueos.
+- Se agrega el interruptor **"La comunidad exige membresía vigente"** en la
+  configuración del gimnasio, **apagado** por ahora. Cuando la red esté
+  adoptada, el gimnasio lo enciende sin cambiar código.
+
+## 10. Fuera de alcance
+
+- Pagos de clases personalizadas y de productos.
+- Pagos recurrentes o débito automático.
+- Facturación electrónica (DIAN): la emite el sistema contable del gimnasio.
+- Devoluciones de dinero por la pasarela (se hacen desde su panel).

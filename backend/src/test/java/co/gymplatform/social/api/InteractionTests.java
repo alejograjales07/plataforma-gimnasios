@@ -187,7 +187,7 @@ class InteractionTests {
 		createUser("pendiente@ejemplo.com", "9700000005", "pendiente_1");
 		postJson("/api/v1/news/" + noticia + "/comments", Map.of("body", "x"), login("pendiente@ejemplo.com"))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.code").value("MEMBERSHIP_REQUIRED"));
+				.andExpect(jsonPath("$.code").value("MEMBER_NOT_LINKED"));
 	}
 
 	@Test
