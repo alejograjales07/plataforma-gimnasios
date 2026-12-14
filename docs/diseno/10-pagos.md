@@ -103,10 +103,13 @@ RUT y su cuenta bancaria). Cambiarla solo requiere un adaptador nuevo.
 | 11.1 | Este diseño |
 | 11.2 | Comunidad abierta sin membresía vigente (con interruptor) |
 | 11.3 | Pagos en el gimnasio: medio de pago, reversos y caja del día |
-| 11.4 | Planes en línea, órdenes y pasarela simulada |
-| 11.5 | Confirmación segura, activación de la membresía y avisos |
+| 11.4 | Compra en línea de punta a punta con la pasarela simulada: planes en línea, órdenes, página de pago, confirmación firmada, activación de la membresía y registro del pago |
+| 11.5 | Avisos de pago rechazado, vencimiento automático de órdenes, cancelar una orden y consultar su estado |
 | 11.6 | PayU en modo de pruebas |
-| 11.7 | Vencimiento de órdenes y cierre de la etapa |
+| 11.7 | Cierre de la etapa: revisión, documentación y fusión |
+
+Nota (2026-12-14): la activación de la membresía se adelantó a la 11.4 para
+probar la compra completa desde la primera entrega con la pasarela simulada.
 
 ## 9. Cambio en la comunidad (decisión del 2026-12-14)
 

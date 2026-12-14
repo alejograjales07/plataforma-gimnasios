@@ -40,13 +40,16 @@ public class PlanCatalogService {
 						.map(b -> new PublicBranch(b.name(), b.slug())).toList();
 		return new PublicPlan(plan.getId(), plan.getCode(), plan.getName(), plan.getDescription(), plan.getPlanType(),
 				plan.getDurationUnit(), plan.getDurationValue(), plan.getVisitsIncluded(), plan.getBranchAccess(),
-				branches, plan.isIncludesGroupClasses(), plan.getPriceCop());
+				branches, plan.isIncludesGroupClasses(), plan.getPriceCop(), plan.isSoldOnline());
 	}
 
-	/** branches solo se llena con SELECTED_BRANCHES (y solo con sedes activas). */
+	/**
+	 * branches solo se llena con SELECTED_BRANCHES (y solo con sedes activas).
+	 * soldOnline: se puede comprar desde la app.
+	 */
 	public record PublicPlan(UUID id, String code, String name, String description, PlanType planType,
 			DurationUnit durationUnit, int durationValue, Integer visitsIncluded, BranchAccess branchAccess,
-			List<PublicBranch> branches, boolean includesGroupClasses, long priceCop) {
+			List<PublicBranch> branches, boolean includesGroupClasses, long priceCop, boolean soldOnline) {
 	}
 
 	public record PublicBranch(String name, String slug) {

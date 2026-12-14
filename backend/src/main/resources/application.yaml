@@ -102,6 +102,16 @@ gym:
     delivery-initial-delay-ms: 30000
     delivery-batch-size: 50
 
+  payments:
+    # Pasarela activa: SIMULATED (pruebas) o PAYU (modo de pruebas, Tarea 11.6). Diseno 10.
+    gateway: SIMULATED
+    order-ttl: 60m
+    # Direccion publica del backend para armar el enlace de pago.
+    public-base-url: ${PAYMENTS_PUBLIC_BASE_URL:http://localhost:8081}
+    simulated:
+      # Apagada por defecto: solo el perfil local y las pruebas la encienden.
+      enabled: false
+
 # Documentacion de la API (OpenAPI / Swagger UI): APAGADA por defecto.
 # Solo el perfil "local" la enciende (Diseno 05 y 08).
 springdoc:

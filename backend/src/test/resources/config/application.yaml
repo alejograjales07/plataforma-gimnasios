@@ -17,3 +17,6 @@ gym:
   notifications:
     # Las pruebas envian los correos llamando al servicio directamente.
     scheduler-enabled: false
+  payments:
+    simulated:
+      enabled: true

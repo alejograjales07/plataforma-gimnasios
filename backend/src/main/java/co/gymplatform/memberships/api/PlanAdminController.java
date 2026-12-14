@@ -73,6 +73,16 @@ public class PlanAdminController {
 		return planAdminService.changeStatus(user.userId(), id, true);
 	}
 
+	/** PUT /api/v1/admin/plans/{id}/online-sale {"enabled": true} -> se vende (o no) en linea. */
+	@PutMapping("/{id}/online-sale")
+	public PlanView onlineSale(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+			@Valid @RequestBody OnlineSaleRequest request) {
+		return planAdminService.changeOnlineSale(user.userId(), id, request.enabled());
+	}
+
+	public record OnlineSaleRequest(@NotNull(message = "Indica si se vende en línea") Boolean enabled) {
+	}
+
 	/**
 	 * Crear = codigo + tipo (no cambian despues) + condiciones editables.
 	 * Las condiciones van "aplanadas" en el mismo JSON.

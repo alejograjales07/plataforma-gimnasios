@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.gymmanagement.application.AccessControl;
@@ -31,6 +32,7 @@ import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
+import co.gymplatform.shared.error.ForbiddenException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -153,6 +155,66 @@ public class MembershipSalesService {
 		return MembershipView.from(membership);
 	}
 
+	// ------------------------------------------------------------ en linea
+
+	/**
+	 * Valida una compra en linea ANTES de crear la orden (Diseno 10, seccion 4):
+	 * cuenta vinculada, plan activo que se vende en linea y sede valida para
+	 * el plan. Devuelve el precio que fija el servidor.
+	 */
+	@Transactional(readOnly = true)
+	public OnlineQuote quoteOnline(UUID userId, UUID planId, UUID branchId) {
+		boolean verified = verificationRepository.findById(userId)
+				.map(v -> v.getStatus() == VerificationStatus.VERIFIED).orElse(false);
+		if (!verified) {
+			throw new ForbiddenException("MEMBER_NOT_LINKED", "Cuenta sin vincular",
+					"Acércate a recepción con tu documento para vincular tu cuenta antes de comprar en línea.");
+		}
+		MembershipPlan plan = planRepository.findById(planId).filter(MembershipPlan::isActive)
+				.filter(MembershipPlan::isSoldOnline)
+				.orElseThrow(() -> new BusinessRuleException("PLAN_NOT_SOLD_ONLINE", "Plan no disponible en línea",
+						"Ese plan no se vende en línea. Puedes comprarlo en recepción."));
+		requireActiveBranch(branchId, "BRANCH_INACTIVE", "La sede no existe o está inactiva.");
+		if (plan.getBranchAccess() == BranchAccess.SELECTED_BRANCHES && !plan.getBranchIds().contains(branchId)) {
+			throw new BusinessRuleException("BRANCH_NOT_IN_PLAN", "Sede no incluida",
+					"Ese plan no incluye la sede que elegiste.");
+		}
+		return new OnlineQuote(plan.getId(), plan.getName(), plan.getPriceCop(), branchId);
+	}
+
+	/**
+	 * La pasarela confirmo el pago: se crea la membresia con las mismas reglas
+	 * de fechas de recepcion. Dentro de la transaccion de la confirmacion.
+	 *
+	 * No se vuelve a exigir que el plan siga activo ni a la venta en linea: el
+	 * dinero ya se recibio por un precio fijado al crear la orden.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public MembershipView registerOnline(UUID userId, UUID planId, UUID branchId, String gatewayReference) {
+		MembershipPlan plan = planRepository.findById(planId).orElseThrow(() -> new ResourceNotFoundException(
+				"PLAN_NOT_FOUND", "Plan no encontrado", "No existe un plan con ese identificador."));
+		UUID homeBranchId = plan.getBranchAccess() == BranchAccess.HOME_BRANCH ? branchId : null;
+		LocalDate today = LocalDate.now(clock.withZone(gymSettingsQueryService.gymZone()));
+		LocalDate start = nextStartDate(userId, today);
+		LocalDate end = MembershipCalendar.endDate(start, plan.getDurationUnit(), plan.getDurationValue());
+		if (membershipRepository.existsOverlap(userId, start, end)) {
+			throw overlap();
+		}
+		Membership membership = membershipRepository.saveAndFlush(Membership.soldOnline(userId, plan,
+				jsonMapper.writeValueAsString(plan.describe()), branchId, homeBranchId, start, gatewayReference));
+		Map<String, Object> after = new LinkedHashMap<>();
+		after.put("userId", userId);
+		after.put("planCode", plan.getCode());
+		after.put("priceCop", plan.getPriceCop());
+		after.put("startDate", start.toString());
+		after.put("endDate", end.toString());
+		after.put("origin", "ONLINE_PAYMENT");
+		auditLogService.record(userId, "MEMBERSHIP_REGISTERED", "membership", membership.getId(), branchId, null,
+				after);
+		notifier.notify(MembershipNotices.registered(membership));
+		return MembershipView.from(membership);
+	}
+
 	/** Anular (error de registro o devolucion). Nunca se borra. */
 	@Transactional
 	public MembershipView cancel(UUID actorId, UUID membershipId, String reason) {
@@ -263,6 +325,10 @@ public class MembershipSalesService {
 
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
+	}
+
+	/** Precio y datos que fija el servidor para una compra en linea. */
+	public record OnlineQuote(UUID planId, String planName, long priceCop, UUID branchId) {
 	}
 
 	/**
