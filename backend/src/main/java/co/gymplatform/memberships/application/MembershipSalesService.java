@@ -21,6 +21,7 @@ import co.gymplatform.memberships.domain.BranchAccess;
 import co.gymplatform.memberships.domain.Membership;
 import co.gymplatform.memberships.domain.MembershipCalendar;
 import co.gymplatform.memberships.domain.MembershipPlan;
+import co.gymplatform.memberships.domain.PaymentMethod;
 import co.gymplatform.memberships.domain.PlanType;
 import co.gymplatform.memberships.domain.VerificationStatus;
 import co.gymplatform.memberships.infrastructure.MemberVerificationRepository;
@@ -92,6 +93,10 @@ public class MembershipSalesService {
 			accessControl.requireInBranch(actorId, Permissions.MEMBERSHIPS_MANUAL_ADJUST, branchId);
 		}
 		requireActiveBranch(branchId, "BRANCH_INACTIVE", "La sede de venta no existe o está inactiva.");
+		String reference = blankToNull(sale.paymentReference());
+		if (!manual) {
+			requirePayment(sale.paymentMethod(), reference);
+		}
 		if (actorId.equals(sale.userId())) {
 			throw new BusinessRuleException("SELF_REGISTRATION", "Venta a uno mismo",
 					"Nadie registra membresías a su propia cuenta: debe hacerlo otra persona del gimnasio.");
@@ -122,7 +127,7 @@ public class MembershipSalesService {
 		try {
 			membership = membershipRepository.saveAndFlush(Membership.soldAtReception(sale.userId(), plan,
 					jsonMapper.writeValueAsString(plan.describe()), branchId, homeBranchId, start, visitsUsed,
-					blankToNull(sale.paymentReference()), actorId));
+					reference, actorId));
 		}
 		catch (DataIntegrityViolationException ex) {
 			// Otra venta para el mismo cliente en el mismo instante (restriccion m_no_overlap).
@@ -136,8 +141,14 @@ public class MembershipSalesService {
 		after.put("endDate", end.toString());
 		after.put("visitsUsed", visitsUsed);
 		after.put("manual", manual);
+		after.put("paymentMethod", manual ? null : sale.paymentMethod().name());
 		auditLogService.record(actorId, "MEMBERSHIP_REGISTERED", "membership", membership.getId(), branchId, null,
 				after);
+		if (!manual) {
+			// El modulo de pagos lo anota en la caja del dia, en esta misma transaccion.
+			events.publishEvent(new MembershipRegisteredEvent(membership.getId(), sale.userId(), branchId,
+					plan.getPriceCop(), sale.paymentMethod(), reference, actorId, clock.instant()));
+		}
 		notifier.notify(MembershipNotices.registered(membership));
 		return MembershipView.from(membership);
 	}
@@ -238,13 +249,28 @@ public class MembershipSalesService {
 				"El cliente ya tiene una membresía en esas fechas.");
 	}
 
+	/** Medio de pago obligatorio; una transferencia necesita el numero del comprobante. */
+	private static void requirePayment(PaymentMethod method, String reference) {
+		if (method == null) {
+			throw new BusinessRuleException("PAYMENT_METHOD_REQUIRED", "Falta el medio de pago",
+					"Indica cómo pagó el cliente: efectivo, transferencia o datáfono.");
+		}
+		if (method == PaymentMethod.TRANSFER && reference == null) {
+			throw new BusinessRuleException("PAYMENT_REFERENCE_REQUIRED", "Falta el comprobante",
+					"Escribe el número del comprobante de la transferencia.");
+		}
+	}
+
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
-	/** Datos de una venta en recepcion. startDate y visitsUsed solo para cargar una existente. */
-	public record Sale(UUID branchId, UUID userId, UUID planId, UUID homeBranchId, String paymentReference,
-			LocalDate startDate, Integer visitsUsed) {
+	/**
+	 * Datos de una venta en recepcion. startDate y visitsUsed solo para cargar
+	 * una existente (entonces no se pide medio de pago ni se anota en la caja).
+	 */
+	public record Sale(UUID branchId, UUID userId, UUID planId, UUID homeBranchId, PaymentMethod paymentMethod,
+			String paymentReference, LocalDate startDate, Integer visitsUsed) {
 	}
 
 }

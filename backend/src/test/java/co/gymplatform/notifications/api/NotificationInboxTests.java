@@ -132,7 +132,7 @@ class NotificationInboxTests {
 
 	/** Venta en recepcion: debe dejar el aviso "membresia registrada". */
 	private String sellToAna() throws Exception {
-		Map<String, Object> sale = Map.of("branchId", sede, "userId", ana, "planId", plan);
+		Map<String, Object> sale = Map.of("branchId", sede, "userId", ana, "planId", plan, "paymentMethod", "CASH");
 		return json(send(post("/api/v1/staff/memberships"), sale, tokenTaquilla).andExpect(status().isCreated()))
 				.get("id").asString();
 	}

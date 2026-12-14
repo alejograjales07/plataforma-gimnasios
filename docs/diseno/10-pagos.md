@@ -42,6 +42,13 @@ Todo pago queda en una tabla `payments`, sin importar cómo entró:
   día, con totales por medio de pago y por empleado, para cuadrar el efectivo.
 - Las membresías vendidas antes de esta etapa no tienen pago registrado; se
   muestran como "sin registro de pago".
+- Una **carga manual** de una membresía antigua (fecha de inicio pasada o
+  entradas ya usadas) no pide medio de pago ni entra a la caja de hoy: ese
+  dinero se recibió en su momento.
+- Técnica: la venta publica un evento (`MembershipRegisteredEvent`) dentro de
+  su transacción y el módulo `payments` lo anota; anular publica
+  `MembershipCancelledEvent` y el pago se reversa. Así `memberships` no
+  depende de `payments`, y `payments` podrá crear membresías en línea.
 
 ## 4. Compra en línea
 

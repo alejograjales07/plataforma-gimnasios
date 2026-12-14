@@ -23,6 +23,7 @@ import co.gymplatform.identity.application.AuthenticatedUser;
 import co.gymplatform.memberships.application.MembershipSalesService;
 import co.gymplatform.memberships.application.MembershipSalesService.Sale;
 import co.gymplatform.memberships.application.MembershipView;
+import co.gymplatform.memberships.domain.PaymentMethod;
 
 /** Recepcion: vender, anular y consultar membresias. Permisos en el servicio. */
 @RestController
@@ -40,7 +41,8 @@ public class StaffMembershipController {
 	public MembershipView register(@AuthenticationPrincipal AuthenticatedUser user,
 			@Valid @RequestBody RegisterMembershipRequest request) {
 		return salesService.register(user.userId(), new Sale(request.branchId(), request.userId(), request.planId(),
-				request.homeBranchId(), request.paymentReference(), request.startDate(), request.visitsUsed()));
+				request.homeBranchId(), request.paymentMethod(), request.paymentReference(), request.startDate(),
+				request.visitsUsed()));
 	}
 
 	/** POST /api/v1/staff/memberships/{id}/cancel -> anula con motivo. */
@@ -69,6 +71,10 @@ public class StaffMembershipController {
 
 			UUID homeBranchId,
 
+			/** CASH (efectivo), TRANSFER (transferencia) o CARD (datafono). Obligatorio salvo en cargas manuales. */
+			PaymentMethod paymentMethod,
+
+			/** Numero del comprobante; obligatorio para transferencias. */
 			@Size(max = 100, message = "La referencia de pago es demasiado larga")
 			String paymentReference,
 

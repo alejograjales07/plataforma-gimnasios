@@ -140,6 +140,7 @@ class MembershipSalesTests {
 		body.put("branchId", sedeCentro);
 		body.put("userId", userId);
 		body.put("planId", planId);
+		body.put("paymentMethod", "CASH");
 		return body;
 	}
 
