@@ -20,6 +20,9 @@ import co.gymplatform.identity.application.AuthenticatedUser;
 import co.gymplatform.payments.application.PaymentOrderService;
 import co.gymplatform.payments.application.PaymentOrderService.CreatedOrder;
 import co.gymplatform.payments.application.PaymentOrderService.OrderView;
+import co.gymplatform.payments.application.PaymentStatusService;
+import co.gymplatform.payments.application.gateway.GatewayUnavailableException;
+import co.gymplatform.shared.error.ServiceUnavailableException;
 
 /** Mis compras en linea. */
 @RestController
@@ -27,9 +30,28 @@ import co.gymplatform.payments.application.PaymentOrderService.OrderView;
 public class PaymentOrderController {
 
 	private final PaymentOrderService orderService;
+	private final PaymentStatusService statusService;
 
-	public PaymentOrderController(PaymentOrderService orderService) {
+	public PaymentOrderController(PaymentOrderService orderService, PaymentStatusService statusService) {
 		this.orderService = orderService;
+		this.statusService = statusService;
+	}
+
+	/**
+	 * Pregunta a la pasarela como va mi pago (por si cerre el navegador sin
+	 * volver) y devuelve la orden actualizada.
+	 */
+	@PostMapping("/{id}/refresh")
+	public OrderView refresh(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+		orderService.get(user.userId(), id); // 404 si no es mia
+		try {
+			statusService.refresh(id);
+		}
+		catch (GatewayUnavailableException ex) {
+			throw new ServiceUnavailableException("PAYMENT_STATUS_UNAVAILABLE", "No pudimos consultar tu pago",
+					"La pasarela de pagos no respondió. Inténtalo de nuevo en unos minutos.");
+		}
+		return orderService.get(user.userId(), id);
 	}
 
 	/** Crea la orden con el precio del plan y devuelve el enlace de pago (solo esta vez). */

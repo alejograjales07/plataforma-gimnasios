@@ -1,6 +1,8 @@
 package co.gymplatform.payments.application.gateway;
 
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Una pasarela de pagos intercambiable (Diseno 10, seccion 5). Agregar otra
@@ -27,5 +29,16 @@ public interface PaymentGateway {
 	 * @throws InvalidNotificationException si la firma o el formato no son validos
 	 */
 	GatewayNotification parse(String rawBody, Map<String, String> headers, Map<String, String> params);
+
+	/**
+	 * Pregunta a la pasarela el estado de una orden (servidor a servidor). Sirve
+	 * cuando la pasarela no puede avisarnos (localhost) o el aviso se perdio.
+	 *
+	 * @return vacio si la pasarela no tiene pagos para esa orden o no permite consultar
+	 * @throws GatewayUnavailableException si no se pudo consultar
+	 */
+	default Optional<GatewayNotification> query(UUID orderId) {
+		return Optional.empty();
+	}
 
 }

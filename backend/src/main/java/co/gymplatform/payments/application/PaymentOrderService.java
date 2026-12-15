@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -23,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.gymmanagement.application.BranchQueryService;
+import co.gymplatform.identity.application.MemberIdentityService;
+import co.gymplatform.payments.application.gateway.Payer;
 import co.gymplatform.memberships.application.MembershipSalesService;
 import co.gymplatform.memberships.application.MembershipSalesService.OnlineQuote;
 import co.gymplatform.payments.application.gateway.CheckoutOrder;
@@ -53,6 +56,7 @@ public class PaymentOrderService {
 	private final JdbcTemplate jdbc;
 	private final MembershipSalesService salesService;
 	private final BranchQueryService branchQueryService;
+	private final MemberIdentityService memberIdentityService;
 	private final Map<String, PaymentGateway> gateways;
 	private final String activeGateway;
 	private final Duration orderTtl;
@@ -60,13 +64,15 @@ public class PaymentOrderService {
 	private final Clock clock;
 
 	public PaymentOrderService(JdbcTemplate jdbc, MembershipSalesService salesService,
-			BranchQueryService branchQueryService, List<PaymentGateway> gateways,
+			BranchQueryService branchQueryService, MemberIdentityService memberIdentityService,
+			List<PaymentGateway> gateways,
 			@Value("${gym.payments.gateway:SIMULATED}") String activeGateway,
 			@Value("${gym.payments.order-ttl:60m}") Duration orderTtl,
 			@Value("${gym.payments.public-base-url:http://localhost:8081}") String publicBaseUrl, Clock clock) {
 		this.jdbc = jdbc;
 		this.salesService = salesService;
 		this.branchQueryService = branchQueryService;
+		this.memberIdentityService = memberIdentityService;
 		this.gateways = gateways.stream().collect(Collectors.toMap(PaymentGateway::code, Function.identity()));
 		this.activeGateway = activeGateway.toUpperCase();
 		this.orderTtl = orderTtl;
@@ -85,10 +91,13 @@ public class PaymentOrderService {
 		OnlineQuote quote = salesService.quoteOnline(userId, planId, branchId);
 		Instant now = clock.instant();
 		Timestamp ts = Timestamp.from(now);
-		// Una pendiente que ya vencio no bloquea una nueva.
+		// Una pendiente simulada que ya vencio no bloquea una nueva. Las de una
+		// pasarela real las vence PaymentStatusService despues de preguntarle
+		// (la persona pudo pagar justo al final); mientras tanto se pueden cancelar.
 		jdbc.update("""
 				UPDATE payment_orders SET status = 'EXPIRED', completed_at = ?
-				WHERE user_id = ? AND status = 'PENDING' AND expires_at <= ?""", ts, userId, ts);
+				WHERE user_id = ? AND status = 'PENDING' AND expires_at <= ? AND gateway = 'SIMULATED'""", ts, userId,
+				ts);
 		Boolean pending = jdbc.queryForObject(
 				"SELECT EXISTS (SELECT 1 FROM payment_orders WHERE user_id = ? AND status = 'PENDING')", Boolean.class,
 				userId);
@@ -129,13 +138,40 @@ public class PaymentOrderService {
 		return find(userId, orderId);
 	}
 
-	/** Marca como vencidas las ordenes pendientes cuyo enlace ya expiro. Devuelve cuantas. */
+	/**
+	 * Marca como vencidas las ordenes simuladas pendientes cuyo enlace ya
+	 * expiro. Devuelve cuantas. Las de PayU pasan por PaymentStatusService.
+	 */
 	@Transactional
 	public int expireDue() {
 		Timestamp now = Timestamp.from(clock.instant());
 		return jdbc.update("""
 				UPDATE payment_orders SET status = 'EXPIRED', completed_at = ?
-				WHERE status = 'PENDING' AND expires_at <= ?""", now, now);
+				WHERE status = 'PENDING' AND expires_at <= ? AND gateway = 'SIMULATED'""", now, now);
+	}
+
+	/** Vence una orden concreta si sigue pendiente. */
+	@Transactional
+	public boolean expireOne(UUID orderId) {
+		return jdbc.update("""
+				UPDATE payment_orders SET status = 'EXPIRED', completed_at = ?
+				WHERE id = ? AND status = 'PENDING'""", Timestamp.from(clock.instant()), orderId) == 1;
+	}
+
+	/** Ordenes de pasarelas reales pendientes y vencidas (para preguntarles antes de vencerlas). */
+	@Transactional(readOnly = true)
+	public List<UUID> dueExternalOrders(int limit) {
+		return jdbc.queryForList("""
+				SELECT id FROM payment_orders
+				WHERE status = 'PENDING' AND expires_at <= ? AND gateway <> 'SIMULATED'
+				ORDER BY expires_at LIMIT ?""", UUID.class, Timestamp.from(clock.instant()), limit);
+	}
+
+	/** Uso interno (sin dueno): la orden o vacio. */
+	@Transactional(readOnly = true)
+	public Optional<Order> byId(UUID orderId) {
+		return jdbc.query("SELECT " + COLUMNS + " FROM payment_orders WHERE id = ?", ROW, orderId).stream()
+				.findFirst();
 	}
 
 	@Transactional(readOnly = true)
@@ -188,8 +224,10 @@ public class PaymentOrderService {
 	}
 
 	private CheckoutOrder checkout(Order order) {
+		Payer payer = memberIdentityService.payerOf(order.userId())
+				.map(p -> new Payer(p.email(), p.fullName(), p.phone())).orElse(null);
 		return new CheckoutOrder(order.id(), order.planName(), order.amountCop(), order.currency(),
-				branchName(order.branchId()));
+				branchName(order.branchId()), payer);
 	}
 
 	private OrderView view(Order o) {

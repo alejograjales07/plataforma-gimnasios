@@ -91,6 +91,44 @@ Una interfaz `PaymentGateway` con dos adaptadores:
 La pasarela de producción la elige el gimnasio (por ejemplo Wompi, que exige su
 RUT y su cuenta bancaria). Cambiarla solo requiere un adaptador nuevo.
 
+### PayU (Tarea 11.6)
+
+- **Pago:** nuestra página `/pay/{id}` muestra el botón "Ir a pagar con PayU",
+  que envía a PayU un formulario firmado (MD5 de
+  `ApiKey~merchantId~referenceCode~amount~currency`, el algoritmo de los
+  ejemplos de PayU; con SHA256 el sandbox respondió "Invalid Sign"). Se puede
+  cambiar con `PAYU_SIGNATURE_ALGORITHM`. La referencia es el id de
+  la orden. La tarjeta solo se escribe en la página de PayU.
+- **Datos del comprador** (decisión del 2026-12-14): correo y nombre de la
+  cuenta, y el teléfono solo si la persona lo registró. Nunca el documento.
+- **Regreso:** PayU devuelve a la persona a `/pay/{id}/return`. El backend no
+  confía en los datos que trae el navegador: **le pregunta a PayU** con la API
+  de consultas (`ORDER_DETAIL_BY_REFERENCE_CODE`) y aplica el resultado por el
+  mismo camino que cualquier confirmación.
+- **Consultar desde la app:** `POST /api/v1/me/payment-orders/{id}/refresh`.
+- **Vencimiento:** antes de vencer una orden de PayU se le pregunta. Si PayU no
+  responde, la orden sigue pendiente y se pregunta en la siguiente vuelta:
+  nunca se vence un pago que quizá se cobró.
+- **Página de confirmación** (`POST /api/v1/payments/webhooks/payu`): valida el
+  comercio y la firma (MD5 o SHA256 de
+  `ApiKey~merchant_id~reference_sale~new_value~currency~state_pol`). Solo
+  funciona con una dirección pública (despliegue); en `localhost` PayU no la
+  puede llamar.
+- **Credenciales:** por variables de entorno (`PAYU_*`). En desarrollo, las
+  públicas del sandbox que PayU publica en su documentación (sin registro ni
+  costo); están en `backend/.env.example`. Las del gimnasio nunca van al
+  repositorio.
+- **Pruebas automáticas:** no llaman a PayU; usan un doble de la API de
+  consultas y los ejemplos de firma oficiales de PayU.
+- **Estado de la prueba real (2026-12-15):** el sandbox público de PayU
+  respondió "Invalid Sign" (`order_not_processed_by_sign`) incluso con el
+  **ejemplo oficial de su manual** (`TestPayU`, 20000 COP, firma
+  `7ee7cf808ce6a39b17481c54f2c57acc`). Nuestra firma coincide con los
+  ejemplos oficiales, así que el problema está del lado del sandbox público.
+  Pendiente: repetir la prueba más adelante, o con las credenciales de prueba
+  de la cuenta propia del gimnasio cuando la abra. Mientras tanto, el flujo
+  completo se prueba con la pasarela simulada.
+
 ## 6. Estados
 
 - **Orden en línea:** `PENDING` → `APPROVED` / `DECLINED` / `EXPIRED` /

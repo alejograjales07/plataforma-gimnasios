@@ -107,6 +107,22 @@ public class MemberIdentityService {
 		return phones;
 	}
 
+	/**
+	 * Datos del comprador para la pasarela de pagos, SOLO cuando la propia
+	 * persona paga en linea (decision del 2026-12-14): correo y nombre de la
+	 * cuenta, y el telefono si lo registro. Nunca el documento.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<PayerData> payerOf(UUID userId) {
+		User user = userRepository.findById(userId).orElse(null);
+		UserPrivateData data = privateDataRepository.findById(userId).orElse(null);
+		if (user == null || data == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new PayerData(user.getEmail(), data.getFirstNames() + " " + data.getLastNames(),
+				data.getPhone()));
+	}
+
 	static String normalizeDocument(String number) {
 		return number.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
 	}
@@ -130,6 +146,16 @@ public class MemberIdentityService {
 	 * sus 3 ultimos caracteres. Nunca el numero completo.
 	 */
 	public record RosterName(String alias, String fullName) {
+	}
+
+	/** Datos personales: no se imprimen en los registros. */
+	public record PayerData(String email, String fullName, String phone) {
+
+		@Override
+		public String toString() {
+			return "PayerData[***]";
+		}
+
 	}
 
 	public record MemberCandidate(UUID userId, String alias, boolean accountActive, String firstNames,

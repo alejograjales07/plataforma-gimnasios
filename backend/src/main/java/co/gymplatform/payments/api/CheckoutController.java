@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import co.gymplatform.payments.application.PaymentOrderService;
 import co.gymplatform.payments.application.PaymentOrderService.Order;
+import co.gymplatform.payments.application.PaymentStatusService;
 import co.gymplatform.payments.application.PaymentWebhookService;
+import co.gymplatform.payments.application.gateway.GatewayUnavailableException;
 import co.gymplatform.payments.application.gateway.CheckoutPages;
 import co.gymplatform.payments.application.gateway.SimulatedGateway;
 
@@ -29,12 +31,46 @@ public class CheckoutController {
 	private final PaymentOrderService orderService;
 	private final PaymentWebhookService webhookService;
 	private final SimulatedGateway simulatedGateway;
+	private final PaymentStatusService statusService;
 
 	public CheckoutController(PaymentOrderService orderService, PaymentWebhookService webhookService,
-			SimulatedGateway simulatedGateway) {
+			SimulatedGateway simulatedGateway, PaymentStatusService statusService) {
 		this.orderService = orderService;
 		this.webhookService = webhookService;
 		this.simulatedGateway = simulatedGateway;
+		this.statusService = statusService;
+	}
+
+	/**
+	 * Pagina a la que vuelve la persona desde la pasarela (responseUrl). No se
+	 * confia en los datos que trae el navegador: se le pregunta a la pasarela.
+	 * Solo muestra un mensaje general, sin datos de la persona ni montos.
+	 */
+	@GetMapping(value = "/pay/{orderId}/return", produces = HTML)
+	@ResponseBody
+	public String returnFromGateway(@PathVariable UUID orderId) {
+		boolean checked = true;
+		try {
+			statusService.refresh(orderId);
+		}
+		catch (GatewayUnavailableException ex) {
+			checked = false;
+		}
+		Order order = orderService.byId(orderId).orElse(null);
+		if (order == null) {
+			return CheckoutPages.message("Pago no encontrado", "Vuelve a la app para ver el estado de tu pago.");
+		}
+		return switch (order.status()) {
+			case "APPROVED" -> CheckoutPages.message("Pago aprobado",
+					"Tu membresía ya está activa. Puedes volver a la app.");
+			case "DECLINED" -> CheckoutPages.message("Pago rechazado",
+					"No se hizo ningún cobro. Puedes intentarlo de nuevo desde la app o pagar en recepción.");
+			case "ERROR" -> CheckoutPages.message("Estamos revisando tu pago",
+					"El gimnasio lo revisará. Si se hizo algún cobro, acércate a recepción con el comprobante.");
+			default -> CheckoutPages.message("Tu pago está en proceso", checked
+					? "Todavía no tenemos la confirmación de la pasarela. En la app puedes consultar el estado en unos minutos."
+					: "No pudimos consultar la pasarela en este momento. En la app puedes consultar el estado en unos minutos.");
+		};
 	}
 
 	@GetMapping(value = "/pay/{orderId}", produces = HTML)

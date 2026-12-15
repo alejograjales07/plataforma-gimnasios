@@ -19,16 +19,19 @@ public class PaymentOrderExpiryJob {
 	private static final Logger log = LoggerFactory.getLogger(PaymentOrderExpiryJob.class);
 
 	private final PaymentOrderService orderService;
+	private final PaymentStatusService statusService;
 
-	public PaymentOrderExpiryJob(PaymentOrderService orderService) {
+	public PaymentOrderExpiryJob(PaymentOrderService orderService, PaymentStatusService statusService) {
 		this.orderService = orderService;
+		this.statusService = statusService;
 	}
 
 	@Scheduled(initialDelayString = "${gym.payments.expiry-initial-delay-ms:60000}",
 			fixedDelayString = "${gym.payments.expiry-interval-ms:300000}")
 	public void run() {
 		try {
-			int expired = orderService.expireDue();
+			// Primero las de pasarelas reales (se les pregunta antes), luego las simuladas.
+			int expired = statusService.expireDueExternal() + orderService.expireDue();
 			if (expired > 0) {
 				log.info("Ordenes de pago vencidas: {}", expired);
 			}

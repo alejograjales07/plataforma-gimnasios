@@ -22,3 +22,10 @@ gym:
     scheduler-enabled: false
     simulated:
       enabled: true
+    # Credenciales de mentira: las pruebas nunca llaman a PayU (PayuApi se reemplaza).
+    payu:
+      merchant-id: "508029"
+      account-id: "512321"
+      api-key: clave-de-prueba
+      api-login: login-de-prueba
+      sandbox: true
