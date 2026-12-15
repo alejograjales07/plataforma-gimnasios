@@ -18,5 +18,7 @@ gym:
     # Las pruebas envian los correos llamando al servicio directamente.
     scheduler-enabled: false
   payments:
+    # Las pruebas vencen las ordenes llamando al servicio directamente.
+    scheduler-enabled: false
     simulated:
       enabled: true

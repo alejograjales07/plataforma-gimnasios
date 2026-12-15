@@ -40,6 +40,12 @@ public class PaymentOrderController {
 		return orderService.create(user.userId(), request.planId(), request.branchId());
 	}
 
+	/** Cancela mi pago pendiente. 409 si ya termino. */
+	@PostMapping("/{id}/cancel")
+	public OrderView cancel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+		return orderService.cancel(user.userId(), id);
+	}
+
 	@GetMapping
 	public List<OrderView> mine(@AuthenticationPrincipal AuthenticatedUser user) {
 		return orderService.mine(user.userId());

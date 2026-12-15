@@ -62,8 +62,18 @@ Todo pago queda en una tabla `payments`, sin importar cómo entró:
 5. Solo entonces se crea la membresía, con las mismas reglas de fechas de
    recepción (empieza hoy o al día siguiente del último día pagado).
 6. Cada confirmación se procesa **una sola vez**, aunque llegue repetida.
-7. Una orden sin pagar **vence a los 60 minutos**.
-8. Avisos: "Pago aprobado: tu membresía está activa" y "Pago rechazado".
+7. Una orden sin pagar **vence a los 60 minutos**. Una tarea programada la
+   marca como vencida cada 5 minutos.
+8. El miembro puede **cancelar** su orden pendiente para empezar otra.
+9. Si la pasarela aprueba un pago de una orden vencida o cancelada, **se
+   respeta**: el dinero ya se recibió y la membresía se activa.
+10. Avisos (grupo "membresía", sin montos):
+    - aprobado: el aviso de siempre, "Tu membresía quedó registrada";
+    - rechazado: "Tu pago no fue aprobado" (no se hizo ningún cobro);
+    - monto distinto: "Estamos revisando tu pago" (la orden queda en `ERROR`).
+11. Recepción y administración ven las compras en línea de su sede
+    (`GET /api/v1/staff/payments/online-orders`), con el mismo permiso que la
+    caja del día, para atender a quien dice "pagué y no se activó".
 
 Para desarrollar en `localhost`, donde la pasarela no puede llamar al backend,
 el estado del pago también se puede **consultar** a la pasarela cuando la
@@ -83,7 +93,9 @@ RUT y su cuenta bancaria). Cambiarla solo requiere un adaptador nuevo.
 
 ## 6. Estados
 
-- **Orden en línea:** `PENDING` → `APPROVED` / `DECLINED` / `EXPIRED` / `ERROR`.
+- **Orden en línea:** `PENDING` → `APPROVED` / `DECLINED` / `EXPIRED` /
+  `CANCELLED` / `ERROR`. Una orden `EXPIRED` o `CANCELLED` todavía puede pasar
+  a `APPROVED` si la pasarela confirma el pago.
 - **Pago:** `COMPLETED` → `REVERSED` (si se anula la membresía).
 
 ## 7. Seguridad

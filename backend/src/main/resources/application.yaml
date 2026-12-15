@@ -106,6 +106,9 @@ gym:
     # Pasarela activa: SIMULATED (pruebas) o PAYU (modo de pruebas, Tarea 11.6). Diseno 10.
     gateway: SIMULATED
     order-ttl: 60m
+    # Tarea que vence las ordenes abandonadas (cada 5 minutos).
+    scheduler-enabled: true
+    expiry-interval-ms: 300000
     # Direccion publica del backend para armar el enlace de pago.
     public-base-url: ${PAYMENTS_PUBLIC_BASE_URL:http://localhost:8081}
     simulated:

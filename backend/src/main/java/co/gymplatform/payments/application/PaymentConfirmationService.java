@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.memberships.application.MembershipSalesService;
+import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.memberships.application.MembershipView;
 import co.gymplatform.payments.application.PaymentOrderService.Order;
 import co.gymplatform.payments.application.gateway.GatewayNotification;
@@ -34,11 +35,14 @@ public class PaymentConfirmationService {
 
 	private final JdbcTemplate jdbc;
 	private final MembershipSalesService salesService;
+	private final Notifier notifier;
 	private final Clock clock;
 
-	public PaymentConfirmationService(JdbcTemplate jdbc, MembershipSalesService salesService, Clock clock) {
+	public PaymentConfirmationService(JdbcTemplate jdbc, MembershipSalesService salesService, Notifier notifier,
+			Clock clock) {
 		this.jdbc = jdbc;
 		this.salesService = salesService;
+		this.notifier = notifier;
 		this.clock = clock;
 	}
 
@@ -62,6 +66,7 @@ public class PaymentConfirmationService {
 			jdbc.update("""
 					UPDATE payment_orders SET status = 'ERROR', failure_reason = 'AMOUNT_MISMATCH', completed_at = ?
 					WHERE id = ?""", now, order.id());
+			notifier.notify(PaymentNotices.review(order));
 			return record(order.id(), gateway, n, true, "AMOUNT_MISMATCH");
 		}
 		switch (n.status()) {
@@ -85,6 +90,7 @@ public class PaymentConfirmationService {
 					jdbc.update("""
 							UPDATE payment_orders SET status = 'DECLINED', gateway_reference = ?, completed_at = ?
 							WHERE id = ?""", n.transactionId(), now, order.id());
+					notifier.notify(PaymentNotices.declined(order));
 					return record(order.id(), gateway, n, true, "DECLINED");
 				}
 				return record(order.id(), gateway, n, true, "IGNORED");

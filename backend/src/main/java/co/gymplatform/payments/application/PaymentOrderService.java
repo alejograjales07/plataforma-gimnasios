@@ -106,6 +106,38 @@ public class PaymentOrderService {
 		return new CreatedOrder(find(userId, id), publicBaseUrl + "/pay/" + id + "?t=" + token);
 	}
 
+	/**
+	 * El miembro cancela su pago pendiente (por ejemplo, para elegir otro plan).
+	 * Si la pasarela aprueba despues, el pago se respeta igual
+	 * (PaymentConfirmationService).
+	 */
+	@Transactional
+	public OrderView cancel(UUID userId, UUID orderId) {
+		List<Order> found = jdbc.query(
+				"SELECT " + COLUMNS + " FROM payment_orders WHERE id = ? AND user_id = ? FOR UPDATE", ROW, orderId,
+				userId);
+		if (found.isEmpty()) {
+			throw new ResourceNotFoundException("ORDER_NOT_FOUND", "Pago no encontrado",
+					"No tienes un pago con ese identificador.");
+		}
+		if (!"PENDING".equals(found.get(0).status())) {
+			throw new ConflictException("ORDER_NOT_PENDING", "El pago ya terminó",
+					"Solo se puede cancelar un pago que sigue pendiente.");
+		}
+		jdbc.update("UPDATE payment_orders SET status = 'CANCELLED', completed_at = ? WHERE id = ?",
+				Timestamp.from(clock.instant()), orderId);
+		return find(userId, orderId);
+	}
+
+	/** Marca como vencidas las ordenes pendientes cuyo enlace ya expiro. Devuelve cuantas. */
+	@Transactional
+	public int expireDue() {
+		Timestamp now = Timestamp.from(clock.instant());
+		return jdbc.update("""
+				UPDATE payment_orders SET status = 'EXPIRED', completed_at = ?
+				WHERE status = 'PENDING' AND expires_at <= ?""", now, now);
+	}
+
 	@Transactional(readOnly = true)
 	public List<OrderView> mine(UUID userId) {
 		return jdbc.query("SELECT " + COLUMNS + " FROM payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20",
