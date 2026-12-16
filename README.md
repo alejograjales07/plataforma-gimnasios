@@ -28,6 +28,7 @@ formal y controles de protección de datos.
 | 8B | Clases y clases personalizadas | Completada |
 | 9 | Administración | Completada |
 | 10 | Notificaciones y recordatorios | Completada |
+| 11 | Pagos: en recepción y en línea (pasarela simulada y adaptador de PayU) | Completada (prueba real con PayU pendiente) |
 
 El plan completo de etapas está en las instrucciones del proyecto.
 
@@ -232,6 +233,14 @@ Solo funciona si todavía no existe ningún `GYM_ADMIN`; queda en la auditoría.
 | `GET /api/v1/me/notifications/unread-count` | Número de avisos sin leer | Con sesión |
 | `POST /api/v1/me/notifications/{id}/read` · `/read-all` | Marcar un aviso o todos como leídos | Con sesión (solo los míos) |
 | `GET` · `PUT /api/v1/me/notification-preferences` | Ver y cambiar el correo por grupo de avisos (queda registrado) | Con sesión |
+| `PUT /api/v1/admin/plans/{id}/online-sale` | Poner o quitar un plan de la venta en línea | Permiso `plans.manage` |
+| `GET /api/v1/staff/payments/daily?branchId=[&date=]` | Caja del día: totales por medio de pago y por empleado | Permiso `memberships.register` en la sede |
+| `GET /api/v1/staff/payments/online-orders?branchId=[&status=]` | Compras en línea de la sede (para atender reclamos) | Permiso `memberships.register` en la sede |
+| `POST /api/v1/me/payment-orders` | Iniciar una compra en línea (el precio lo pone el servidor); devuelve el enlace de pago | Con sesión, cuenta vinculada |
+| `GET /api/v1/me/payment-orders[/{id}]` | Mis compras en línea | Con sesión (solo las mías) |
+| `POST /api/v1/me/payment-orders/{id}/cancel` · `/refresh` | Cancelar un pago pendiente · preguntar a la pasarela cómo va | Con sesión (solo las mías) |
+| `GET /pay/{id}?t=` · `GET /pay/{id}/return` | Página de pago y página de regreso desde la pasarela (HTML) | Público, protegido por el código del enlace |
+| `POST /api/v1/payments/webhooks/{pasarela}` | Confirmaciones de las pasarelas, validadas por firma | Público, con límite por IP |
 
 "Con sesión" significa enviar el encabezado `Authorization: Bearer <token de acceso>`.
 
@@ -239,6 +248,21 @@ Todos los errores siguen el formato **Problem Details (RFC 9457)** con un campo
 `code` estable (ver Diseño 05). Los endpoints públicos de autenticación tienen
 límite de solicitudes por IP (`429` con `Retry-After`); ver la
 [revisión de seguridad de la Etapa 6](docs/seguridad/revision-etapa-6.md).
+
+### Pagos en línea en desarrollo
+
+Por defecto se usa la **pasarela simulada** (`PAYMENTS_GATEWAY=SIMULATED`): su
+página de pago tiene los botones "Aprobar" y "Rechazar", no cobra dinero y no
+necesita internet. Solo funciona en el perfil `local` y en las pruebas.
+
+Para probar **PayU en modo de pruebas**, copiar en `backend/.env` las líneas de
+PayU de `backend/.env.example` (credenciales públicas del sandbox de PayU) y
+poner `PAYMENTS_GATEWAY=PAYU`. Al 2026-12-15 el sandbox público de PayU rechaza
+incluso el ejemplo oficial de su manual ("Invalid Sign"); ver el
+[Diseño 10](docs/diseno/10-pagos.md).
+
+Un plan solo se vende en línea si el administrador lo activa
+(`PUT /api/v1/admin/plans/{id}/online-sale`).
 
 ### Documentación interactiva de la API (Swagger)
 
@@ -286,6 +310,7 @@ exigencia de tarjeta, uso comercial).
 - [Diseño 07 – Clases grupales y clases personalizadas](docs/diseno/07-clases.md)
 - [Diseño 08 – Administración del gimnasio](docs/diseno/08-administracion.md)
 - [Diseño 09 – Notificaciones y recordatorios](docs/diseno/09-notificaciones.md)
+- [Diseño 10 – Pagos en recepción y en línea](docs/diseno/10-pagos.md)
 - [Gimnasio de referencia](docs/clientes/gimnasio-de-referencia.md)
 - [Requisitos – Clases y clases personalizadas](docs/requisitos/clases-y-clases-personalizadas.md)
 - [Requisitos – Notificaciones y recordatorios](docs/requisitos/notificaciones-y-recordatorios.md)
@@ -295,3 +320,4 @@ exigencia de tarjeta, uso comercial).
 - [Seguridad – Revisión de la Etapa 8B](docs/seguridad/revision-etapa-8b.md)
 - [Seguridad – Revisión de la Etapa 9](docs/seguridad/revision-etapa-9.md)
 - [Seguridad – Revisión de la Etapa 10](docs/seguridad/revision-etapa-10.md)
+- [Seguridad – Revisión de la Etapa 11](docs/seguridad/revision-etapa-11.md)
