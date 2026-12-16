@@ -78,6 +78,10 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/branches", "/api/v1/branches/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/plans").permitAll()
+				// Pagos (Diseno 10): la pagina de pago la protege el token aleatorio del
+				// enlace y las confirmaciones de las pasarelas, su firma.
+				.requestMatchers(HttpMethod.GET, "/pay/*", "/pay/*/return").permitAll()
+				.requestMatchers(HttpMethod.POST, "/pay/*/simulated", "/api/v1/payments/webhooks/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/verify-email",
 						"/api/v1/auth/resend-verification", "/api/v1/auth/login", "/api/v1/auth/refresh",
 						"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()

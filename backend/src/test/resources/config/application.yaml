@@ -17,3 +17,15 @@ gym:
   notifications:
     # Las pruebas envian los correos llamando al servicio directamente.
     scheduler-enabled: false
+  payments:
+    # Las pruebas vencen las ordenes llamando al servicio directamente.
+    scheduler-enabled: false
+    simulated:
+      enabled: true
+    # Credenciales de mentira: las pruebas nunca llaman a PayU (PayuApi se reemplaza).
+    payu:
+      merchant-id: "508029"
+      account-id: "512321"
+      api-key: clave-de-prueba
+      api-login: login-de-prueba
+      sandbox: true

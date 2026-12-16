@@ -225,14 +225,14 @@ class FriendshipTests {
 	}
 
 	@Test
-	void noSeInvitaACuentasSinVincularNiSeEntraSinMembresia() throws Exception {
+	void noSeInvitaACuentasSinVincularNiEntraQuienNoEstaVinculado() throws Exception {
 		createUser("pendiente@ejemplo.com", "9400000004", "pendiente_1");
 		invite("pendiente_1", ana).andExpect(status().isNotFound());
 
-		String sinMembresia = login("taquilla@ejemplo.com");
-		invite("ana_1", sinMembresia).andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.code").value("MEMBERSHIP_REQUIRED"));
-		getAs("/api/v1/me/friends", sinMembresia).andExpect(status().isForbidden());
+		String sinVincular = login("taquilla@ejemplo.com");
+		invite("ana_1", sinVincular).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("MEMBER_NOT_LINKED"));
+		getAs("/api/v1/me/friends", sinVincular).andExpect(status().isForbidden());
 	}
 
 }

@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.gymplatform.gymmanagement.application.AccessControl;
@@ -21,6 +22,7 @@ import co.gymplatform.memberships.domain.BranchAccess;
 import co.gymplatform.memberships.domain.Membership;
 import co.gymplatform.memberships.domain.MembershipCalendar;
 import co.gymplatform.memberships.domain.MembershipPlan;
+import co.gymplatform.memberships.domain.PaymentMethod;
 import co.gymplatform.memberships.domain.PlanType;
 import co.gymplatform.memberships.domain.VerificationStatus;
 import co.gymplatform.memberships.infrastructure.MemberVerificationRepository;
@@ -30,6 +32,7 @@ import co.gymplatform.notifications.application.Notifier;
 import co.gymplatform.shared.audit.AuditLogService;
 import co.gymplatform.shared.error.BusinessRuleException;
 import co.gymplatform.shared.error.ConflictException;
+import co.gymplatform.shared.error.ForbiddenException;
 import co.gymplatform.shared.error.ResourceNotFoundException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -92,6 +95,10 @@ public class MembershipSalesService {
 			accessControl.requireInBranch(actorId, Permissions.MEMBERSHIPS_MANUAL_ADJUST, branchId);
 		}
 		requireActiveBranch(branchId, "BRANCH_INACTIVE", "La sede de venta no existe o está inactiva.");
+		String reference = blankToNull(sale.paymentReference());
+		if (!manual) {
+			requirePayment(sale.paymentMethod(), reference);
+		}
 		if (actorId.equals(sale.userId())) {
 			throw new BusinessRuleException("SELF_REGISTRATION", "Venta a uno mismo",
 					"Nadie registra membresías a su propia cuenta: debe hacerlo otra persona del gimnasio.");
@@ -122,7 +129,7 @@ public class MembershipSalesService {
 		try {
 			membership = membershipRepository.saveAndFlush(Membership.soldAtReception(sale.userId(), plan,
 					jsonMapper.writeValueAsString(plan.describe()), branchId, homeBranchId, start, visitsUsed,
-					blankToNull(sale.paymentReference()), actorId));
+					reference, actorId));
 		}
 		catch (DataIntegrityViolationException ex) {
 			// Otra venta para el mismo cliente en el mismo instante (restriccion m_no_overlap).
@@ -136,7 +143,73 @@ public class MembershipSalesService {
 		after.put("endDate", end.toString());
 		after.put("visitsUsed", visitsUsed);
 		after.put("manual", manual);
+		after.put("paymentMethod", manual ? null : sale.paymentMethod().name());
 		auditLogService.record(actorId, "MEMBERSHIP_REGISTERED", "membership", membership.getId(), branchId, null,
+				after);
+		if (!manual) {
+			// El modulo de pagos lo anota en la caja del dia, en esta misma transaccion.
+			events.publishEvent(new MembershipRegisteredEvent(membership.getId(), sale.userId(), branchId,
+					plan.getPriceCop(), sale.paymentMethod(), reference, actorId, clock.instant()));
+		}
+		notifier.notify(MembershipNotices.registered(membership));
+		return MembershipView.from(membership);
+	}
+
+	// ------------------------------------------------------------ en linea
+
+	/**
+	 * Valida una compra en linea ANTES de crear la orden (Diseno 10, seccion 4):
+	 * cuenta vinculada, plan activo que se vende en linea y sede valida para
+	 * el plan. Devuelve el precio que fija el servidor.
+	 */
+	@Transactional(readOnly = true)
+	public OnlineQuote quoteOnline(UUID userId, UUID planId, UUID branchId) {
+		boolean verified = verificationRepository.findById(userId)
+				.map(v -> v.getStatus() == VerificationStatus.VERIFIED).orElse(false);
+		if (!verified) {
+			throw new ForbiddenException("MEMBER_NOT_LINKED", "Cuenta sin vincular",
+					"Acércate a recepción con tu documento para vincular tu cuenta antes de comprar en línea.");
+		}
+		MembershipPlan plan = planRepository.findById(planId).filter(MembershipPlan::isActive)
+				.filter(MembershipPlan::isSoldOnline)
+				.orElseThrow(() -> new BusinessRuleException("PLAN_NOT_SOLD_ONLINE", "Plan no disponible en línea",
+						"Ese plan no se vende en línea. Puedes comprarlo en recepción."));
+		requireActiveBranch(branchId, "BRANCH_INACTIVE", "La sede no existe o está inactiva.");
+		if (plan.getBranchAccess() == BranchAccess.SELECTED_BRANCHES && !plan.getBranchIds().contains(branchId)) {
+			throw new BusinessRuleException("BRANCH_NOT_IN_PLAN", "Sede no incluida",
+					"Ese plan no incluye la sede que elegiste.");
+		}
+		return new OnlineQuote(plan.getId(), plan.getName(), plan.getPriceCop(), branchId);
+	}
+
+	/**
+	 * La pasarela confirmo el pago: se crea la membresia con las mismas reglas
+	 * de fechas de recepcion. Dentro de la transaccion de la confirmacion.
+	 *
+	 * No se vuelve a exigir que el plan siga activo ni a la venta en linea: el
+	 * dinero ya se recibio por un precio fijado al crear la orden.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public MembershipView registerOnline(UUID userId, UUID planId, UUID branchId, String gatewayReference) {
+		MembershipPlan plan = planRepository.findById(planId).orElseThrow(() -> new ResourceNotFoundException(
+				"PLAN_NOT_FOUND", "Plan no encontrado", "No existe un plan con ese identificador."));
+		UUID homeBranchId = plan.getBranchAccess() == BranchAccess.HOME_BRANCH ? branchId : null;
+		LocalDate today = LocalDate.now(clock.withZone(gymSettingsQueryService.gymZone()));
+		LocalDate start = nextStartDate(userId, today);
+		LocalDate end = MembershipCalendar.endDate(start, plan.getDurationUnit(), plan.getDurationValue());
+		if (membershipRepository.existsOverlap(userId, start, end)) {
+			throw overlap();
+		}
+		Membership membership = membershipRepository.saveAndFlush(Membership.soldOnline(userId, plan,
+				jsonMapper.writeValueAsString(plan.describe()), branchId, homeBranchId, start, gatewayReference));
+		Map<String, Object> after = new LinkedHashMap<>();
+		after.put("userId", userId);
+		after.put("planCode", plan.getCode());
+		after.put("priceCop", plan.getPriceCop());
+		after.put("startDate", start.toString());
+		after.put("endDate", end.toString());
+		after.put("origin", "ONLINE_PAYMENT");
+		auditLogService.record(userId, "MEMBERSHIP_REGISTERED", "membership", membership.getId(), branchId, null,
 				after);
 		notifier.notify(MembershipNotices.registered(membership));
 		return MembershipView.from(membership);
@@ -238,13 +311,32 @@ public class MembershipSalesService {
 				"El cliente ya tiene una membresía en esas fechas.");
 	}
 
+	/** Medio de pago obligatorio; una transferencia necesita el numero del comprobante. */
+	private static void requirePayment(PaymentMethod method, String reference) {
+		if (method == null) {
+			throw new BusinessRuleException("PAYMENT_METHOD_REQUIRED", "Falta el medio de pago",
+					"Indica cómo pagó el cliente: efectivo, transferencia o datáfono.");
+		}
+		if (method == PaymentMethod.TRANSFER && reference == null) {
+			throw new BusinessRuleException("PAYMENT_REFERENCE_REQUIRED", "Falta el comprobante",
+					"Escribe el número del comprobante de la transferencia.");
+		}
+	}
+
 	private static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
-	/** Datos de una venta en recepcion. startDate y visitsUsed solo para cargar una existente. */
-	public record Sale(UUID branchId, UUID userId, UUID planId, UUID homeBranchId, String paymentReference,
-			LocalDate startDate, Integer visitsUsed) {
+	/** Precio y datos que fija el servidor para una compra en linea. */
+	public record OnlineQuote(UUID planId, String planName, long priceCop, UUID branchId) {
+	}
+
+	/**
+	 * Datos de una venta en recepcion. startDate y visitsUsed solo para cargar
+	 * una existente (entonces no se pide medio de pago ni se anota en la caja).
+	 */
+	public record Sale(UUID branchId, UUID userId, UUID planId, UUID homeBranchId, PaymentMethod paymentMethod,
+			String paymentReference, LocalDate startDate, Integer visitsUsed) {
 	}
 
 }

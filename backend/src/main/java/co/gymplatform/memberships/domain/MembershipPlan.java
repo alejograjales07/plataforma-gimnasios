@@ -80,6 +80,10 @@ public class MembershipPlan {
 	@Column(name = "is_active", nullable = false)
 	private boolean active;
 
+	/** Se puede comprar en linea (V20, Diseno 10). Apagado por defecto. */
+	@Column(name = "sold_online", nullable = false)
+	private boolean soldOnline;
+
 	@Column(name = "sort_order", nullable = false)
 	private short sortOrder;
 
@@ -112,6 +116,14 @@ public class MembershipPlan {
 
 	public void deactivate() {
 		this.active = false;
+	}
+
+	public void changeOnlineSale(boolean enabled) {
+		this.soldOnline = enabled;
+	}
+
+	public boolean isSoldOnline() {
+		return soldOnline;
 	}
 
 	/**

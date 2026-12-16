@@ -113,13 +113,16 @@ public class GymSettingsController {
 			Integer classReminderHours,
 
 			@NotNull @Min(value = 30, message = "Mínimo 30 días") @Max(value = 365, message = "Máximo 365 días")
-			Integer notificationRetentionDays) {
+			Integer notificationRetentionDays,
+
+			@NotNull(message = "Indica si la comunidad exige membresía vigente")
+			Boolean communityRequiresActiveMembership) {
 
 		GymRules toRules() {
 			return new GymRules(classBookingWindowDays, classCancelBeforeHours, maxActiveReservations,
 					classSessionsAheadWeeks, personalCancelBeforeHours, instructorSlotsAheadDays, ratingWindowDays,
 					expiringSoonDays, membershipReminderFirstDays, membershipReminderSecondDays, classReminderHours,
-					notificationRetentionDays);
+					notificationRetentionDays, communityRequiresActiveMembership);
 		}
 
 	}

@@ -174,13 +174,22 @@ class MemberDirectoryTests {
 	}
 
 	@Test
-	void sinMembresiaVigenteNoSeEntraALaComunidad() throws Exception {
+	void sinMembresiaVigenteSeEntraALaComunidadSalvoQueElGimnasioLoExija() throws Exception {
+		// Socia esta vinculada pero no tiene membresia (Diseno 10, seccion 9).
 		String sinMembresia = login("socia@ejemplo.com");
+		getAs("/api/v1/members/socio_1", sinMembresia).andExpect(status().isOk());
+		getAs("/api/v1/members?aliasPrefix=soc", sinMembresia).andExpect(status().isOk());
 
+		// Cuando el gimnasio enciende el interruptor, vuelve a exigirse la membresia vigente.
+		jdbc.update("""
+				INSERT INTO gym_settings (id, name, community_requires_active_membership)
+				VALUES (1, 'Gimnasio Directorio', true)
+				ON CONFLICT (id) DO UPDATE SET community_requires_active_membership = true""");
 		getAs("/api/v1/members/socio_1", sinMembresia)
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("MEMBERSHIP_REQUIRED"));
 		getAs("/api/v1/members?aliasPrefix=soc", sinMembresia).andExpect(status().isForbidden());
+		getAs("/api/v1/members/socia_2", token).andExpect(status().isOk());
 	}
 
 	@Test

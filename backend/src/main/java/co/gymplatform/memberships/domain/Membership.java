@@ -120,6 +120,18 @@ public class Membership {
 		return m;
 	}
 
+	/**
+	 * Compra en linea confirmada por la pasarela (Diseno 10, seccion 4). La
+	 * sede de venta es la que eligio el miembro; no hay empleado que registre.
+	 */
+	public static Membership soldOnline(UUID userId, MembershipPlan plan, String planSnapshotJson, UUID branchId,
+			UUID homeBranchId, LocalDate startDate, String gatewayReference) {
+		Membership m = soldAtReception(userId, plan, planSnapshotJson, branchId, homeBranchId, startDate, 0,
+				gatewayReference, null);
+		m.origin = MembershipOrigin.ONLINE_PAYMENT;
+		return m;
+	}
+
 	public void cancel(UUID by, Instant now, String reason) {
 		if (isCancelled()) {
 			throw new IllegalStateException("La membresia ya estaba anulada");

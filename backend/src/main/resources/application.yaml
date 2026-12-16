@@ -102,6 +102,31 @@ gym:
     delivery-initial-delay-ms: 30000
     delivery-batch-size: 50
 
+  payments:
+    # Pasarela activa: SIMULATED (pruebas) o PAYU. Diseno 10.
+    gateway: ${PAYMENTS_GATEWAY:SIMULATED}
+    order-ttl: 60m
+    # Tarea que vence las ordenes abandonadas (cada 5 minutos).
+    scheduler-enabled: true
+    expiry-interval-ms: 300000
+    # Direccion publica del backend para armar el enlace de pago.
+    public-base-url: ${PAYMENTS_PUBLIC_BASE_URL:http://localhost:8081}
+    payu:
+      # Credenciales de PayU por variables de entorno (nunca en el repositorio).
+      # Vacias = PayU deshabilitado. En desarrollo: las publicas del sandbox
+      # (ver backend/.env.example).
+      merchant-id: ${PAYU_MERCHANT_ID:}
+      account-id: ${PAYU_ACCOUNT_ID:}
+      api-key: ${PAYU_API_KEY:}
+      api-login: ${PAYU_API_LOGIN:}
+      # true = sandbox de PayU (sin dinero real). Produccion solo con autorizacion.
+      sandbox: ${PAYU_SANDBOX:true}
+      # Algoritmo de la firma del formulario: MD5 (el de los ejemplos de PayU) o SHA256.
+      signature-algorithm: ${PAYU_SIGNATURE_ALGORITHM:MD5}
+    simulated:
+      # Apagada por defecto: solo el perfil local y las pruebas la encienden.
+      enabled: false
+
 # Documentacion de la API (OpenAPI / Swagger UI): APAGADA por defecto.
 # Solo el perfil "local" la enciende (Diseno 05 y 08).
 springdoc:

@@ -121,6 +121,7 @@ class GymSettingsAdminTests {
 		rules.put("membershipReminderSecondDays", 2);
 		rules.put("classReminderHours", 1);
 		rules.put("notificationRetentionDays", 60);
+		rules.put("communityRequiresActiveMembership", true);
 		return rules;
 	}
 
@@ -146,7 +147,8 @@ class GymSettingsAdminTests {
 				.andExpect(jsonPath("$.rules.classBookingWindowDays").value(7))
 				.andExpect(jsonPath("$.rules.expiringSoonDays").value(7))
 				.andExpect(jsonPath("$.rules.membershipReminderFirstDays").value(3))
-				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(90));
+				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(90))
+				.andExpect(jsonPath("$.rules.communityRequiresActiveMembership").value(false));
 
 		send(put("/api/v1/admin/gym-settings"), settings("America/Bogota", rules(3, 1)), tokenGerente)
 				.andExpect(status().isOk())
@@ -162,7 +164,8 @@ class GymSettingsAdminTests {
 				.andExpect(jsonPath("$.rules.membershipReminderFirstDays").value(5))
 				.andExpect(jsonPath("$.rules.membershipReminderSecondDays").value(2))
 				.andExpect(jsonPath("$.rules.classReminderHours").value(1))
-				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(60));
+				.andExpect(jsonPath("$.rules.notificationRetentionDays").value(60))
+				.andExpect(jsonPath("$.rules.communityRequiresActiveMembership").value(true));
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action = 'GYM_SETTINGS_UPDATED'",
 				Integer.class)).isEqualTo(1);
 	}

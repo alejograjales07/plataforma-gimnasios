@@ -72,6 +72,15 @@ public class MembershipStatusService {
 		return !verifiedAmong(List.of(userId)).isEmpty();
 	}
 
+	/** Exige una cuenta vinculada en recepcion, tenga o no membresia vigente (403 MEMBER_NOT_LINKED). */
+	@Transactional(readOnly = true)
+	public void requireLinkedMember(UUID userId) {
+		if (!isVerified(userId)) {
+			throw new ForbiddenException("MEMBER_NOT_LINKED", "Cuenta sin vincular",
+					"Acércate a recepción con tu documento para vincular tu cuenta y usar esta función.");
+		}
+	}
+
 	/** Exige membresia vigente (403 MEMBERSHIP_REQUIRED si no). */
 	@Transactional(readOnly = true)
 	public void requireActiveMember(UUID userId) {

@@ -24,8 +24,15 @@
 
 | Persona | Qué puede hacer |
 |---|---|
-| **Miembro activo** (vinculado y con membresía vigente, `requireActiveMember`) | Leer noticias de sus sedes, publicar en su muro, comentar, reaccionar, amistades, reportar |
-| **Miembro no activo** (vencido, sin vincular) | Nada en la comunidad. Sus publicaciones anteriores siguen visibles para sus amigos |
+| **Miembro vinculado** (cuenta verificada en recepción), **tenga o no la membresía vigente** | Leer noticias de sus sedes, publicar en su muro, comentar, reaccionar, amistades, reportar |
+| **Cuenta sin vincular** | Nada en la comunidad (`MEMBER_NOT_LINKED`) |
+
+> **Cambio del 2026-12-14 ([Diseño 10](10-pagos.md), sección 9):** antes se
+> exigía membresía vigente. Ahora la comunidad es un incentivo para pagar, no
+> una obligación. El gimnasio puede volver a exigirla con el interruptor
+> `communityRequiresActiveMembership` de su configuración (apagado por defecto);
+> entonces un miembro vencido recibe `MEMBERSHIP_REQUIRED` y sus publicaciones
+> anteriores siguen visibles para sus amigos.
 | **Personal con `news.publish`** (BRANCH_ADMIN, GYM_ADMIN) | Publicar y retirar noticias oficiales (siempre generales) |
 | **Personal con `moderation.manage`** (MODERATOR, GYM_ADMIN) | Revisar reportes, ocultar o restaurar contenido, restringir usuarios |
 

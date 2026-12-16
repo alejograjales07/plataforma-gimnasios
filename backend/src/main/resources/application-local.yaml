@@ -31,3 +31,9 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+# Pasarela de pagos simulada (sin dinero real), solo en desarrollo local.
+gym:
+  payments:
+    simulated:
+      enabled: true

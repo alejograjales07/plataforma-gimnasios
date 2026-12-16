@@ -73,6 +73,8 @@ class RateLimitTests {
 		// Avisos y preferencias antes que las cuentas (sus entregas se borran en cascada).
 		jdbc.update("DELETE FROM notifications");
 		jdbc.update("DELETE FROM notification_preferences");
+		// Confirmaciones de pago rechazadas (se guardan aunque la respuesta sea 400).
+		jdbc.update("DELETE FROM payment_notifications");
 		jdbc.update("DELETE FROM users");
 		jdbc.update("DELETE FROM branches WHERE slug = 'sede-limite'");
 	}
@@ -106,6 +108,20 @@ class RateLimitTests {
 			postFrom("10.2.0.1", "/api/v1/auth/login", login);
 		}
 		postFrom("10.2.0.2", "/api/v1/auth/login", login).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void nadiePuedeInundarLaPaginaDeConfirmacionDePagos() throws Exception {
+		// Sin firma: cada una se rechaza (400) y se anota en la base.
+		for (int i = 0; i < 120; i++) {
+			postFrom("10.5.0.1", "/api/v1/payments/webhooks/payu", Map.of("value", "1"))
+					.andExpect(status().isBadRequest());
+		}
+		postFrom("10.5.0.1", "/api/v1/payments/webhooks/payu", Map.of("value", "1"))
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM payment_notifications", Integer.class))
+				.isEqualTo(120);
 	}
 
 	@Test

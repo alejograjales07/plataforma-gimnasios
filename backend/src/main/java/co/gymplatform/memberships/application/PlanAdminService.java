@@ -113,6 +113,20 @@ public class PlanAdminService {
 		return PlanView.from(plan);
 	}
 
+	/** Encender o apagar la venta en linea de un plan. Auditado. */
+	@Transactional
+	public PlanView changeOnlineSale(UUID actorId, UUID planId, boolean enabled) {
+		accessControl.requireGlobal(actorId, Permissions.PLANS_MANAGE);
+		MembershipPlan plan = find(planId);
+		boolean before = plan.isSoldOnline();
+		plan.changeOnlineSale(enabled);
+		if (before != enabled) {
+			auditLogService.record(actorId, "PLAN_ONLINE_SALE_CHANGED", "membership_plan", plan.getId(), null,
+					Map.of("soldOnline", before), Map.of("soldOnline", enabled));
+		}
+		return PlanView.from(plan);
+	}
+
 	private MembershipPlan find(UUID planId) {
 		return planRepository.findById(planId).orElseThrow(() -> new ResourceNotFoundException("PLAN_NOT_FOUND",
 				"Plan no encontrado", "No existe un plan con ese identificador."));

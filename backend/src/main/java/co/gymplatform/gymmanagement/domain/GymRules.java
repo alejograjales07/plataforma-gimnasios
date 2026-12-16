@@ -8,12 +8,16 @@ package co.gymplatform.gymmanagement.domain;
  *
  * membershipReminderSecondDays = 0 apaga el segundo aviso de vencimiento y
  * classReminderHours = 0 apaga el recordatorio de clase.
+ *
+ * communityRequiresActiveMembership (V18, Diseno 10, seccion 9): apagado,
+ * la comunidad esta abierta a todo miembro vinculado aunque este vencido.
  */
 public record GymRules(int classBookingWindowDays, int classCancelBeforeHours, int maxActiveReservations,
 		int classSessionsAheadWeeks, int personalCancelBeforeHours, int instructorSlotsAheadDays,
 		int ratingWindowDays, int expiringSoonDays, int membershipReminderFirstDays,
-		int membershipReminderSecondDays, int classReminderHours, int notificationRetentionDays) {
+		int membershipReminderSecondDays, int classReminderHours, int notificationRetentionDays,
+		boolean communityRequiresActiveMembership) {
 
-	public static final GymRules DEFAULTS = new GymRules(7, 2, 3, 2, 12, 60, 30, 7, 3, 1, 2, 90);
+	public static final GymRules DEFAULTS = new GymRules(7, 2, 3, 2, 12, 60, 30, 7, 3, 1, 2, 90, false);
 
 }

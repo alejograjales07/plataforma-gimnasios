@@ -13,13 +13,13 @@ import co.gymplatform.memberships.domain.PlanType;
 public record PlanView(UUID id, String code, String name, String description, PlanType planType,
 		DurationUnit durationUnit, int durationValue, Integer visitsIncluded, BranchAccess branchAccess,
 		Set<UUID> branchIds, boolean includesGroupClasses, long priceCop, int sortOrder, boolean active,
-		Instant createdAt, Instant updatedAt) {
+		boolean soldOnline, Instant createdAt, Instant updatedAt) {
 
 	static PlanView from(MembershipPlan plan) {
 		return new PlanView(plan.getId(), plan.getCode(), plan.getName(), plan.getDescription(), plan.getPlanType(),
 				plan.getDurationUnit(), plan.getDurationValue(), plan.getVisitsIncluded(), plan.getBranchAccess(),
 				plan.getBranchIds(), plan.isIncludesGroupClasses(), plan.getPriceCop(), plan.getSortOrder(),
-				plan.isActive(), plan.getCreatedAt(), plan.getUpdatedAt());
+				plan.isActive(), plan.isSoldOnline(), plan.getCreatedAt(), plan.getUpdatedAt());
 	}
 
 }

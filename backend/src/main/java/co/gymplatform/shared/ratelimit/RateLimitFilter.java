@@ -42,7 +42,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			"/api/v1/auth/password/forgot", new Rule("forgot", 5, Duration.ofMinutes(10)),
 			"/api/v1/auth/resend-verification", new Rule("resend", 5, Duration.ofMinutes(10)),
 			"/api/v1/auth/password/reset", new Rule("reset", 20, Duration.ofMinutes(10)),
-			"/api/v1/auth/verify-email", new Rule("verify", 20, Duration.ofMinutes(10)));
+			"/api/v1/auth/verify-email", new Rule("verify", 20, Duration.ofMinutes(10)),
+			// Confirmaciones de las pasarelas (Diseno 10): son publicas y cada una
+			// rechazada se anota en la base; el limite evita que alguien la llene.
+			"/api/v1/payments/webhooks/payu", new Rule("webhook-payu", 120, Duration.ofMinutes(1)),
+			"/api/v1/payments/webhooks/simulated", new Rule("webhook-simulated", 120, Duration.ofMinutes(1)));
 
 	private final RateLimiter rateLimiter;
 	private final ProblemDetailsResponseWriter writer;
