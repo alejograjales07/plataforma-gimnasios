@@ -11,5 +11,5 @@ export type Branch = {
 };
 
 export function listBranches(): Promise<Branch[]> {
-  return apiGet<Branch[]>('/api/v1/branches');
+  return apiGet<Branch[]>('/api/v1/branches', { auth: false });
 }
