@@ -15,8 +15,7 @@ Diseño: [Diseño 11](../docs/diseno/11-app-movil.md).
 ```powershell
 cd mobile
 npm install
-Copy-Item .env.example .env.local
-notepad .env.local      # pon la IP de tu computador (ipconfig)
+Copy-Item .env.example .env.local   # "auto": usa la IP del computador que corre Expo
 ```
 
 ## Ejecutar

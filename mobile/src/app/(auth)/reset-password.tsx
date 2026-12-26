@@ -73,6 +73,8 @@ export default function ResetPasswordScreen() {
         onChangeText={setPassword}
         error={errors.password}
         secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
         hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres, sin tu correo ni tu alias.`}
@@ -83,6 +85,8 @@ export default function ResetPasswordScreen() {
         onChangeText={setConfirm}
         error={errors.passwordConfirm}
         secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
       />

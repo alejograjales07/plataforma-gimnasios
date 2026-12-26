@@ -41,6 +41,14 @@ export function apiPost<T>(path: string, body?: unknown, options: Omit<RequestOp
   return apiRequest<T>('POST', path, { ...options, body });
 }
 
+export function apiPut<T>(path: string, body?: unknown, options: Omit<RequestOptions, 'body'> = {}): Promise<T> {
+  return apiRequest<T>('PUT', path, { ...options, body });
+}
+
+export function apiDelete<T>(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<T> {
+  return apiRequest<T>('DELETE', path, options);
+}
+
 async function renewOrFail(): Promise<string> {
   const result = await refreshSession();
   const token = result === 'ok' ? currentAccessToken() : null;

@@ -156,6 +156,8 @@ export default function RegisterScreen() {
         onChangeText={(v) => set('password', v)}
         error={errors.password}
         secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
         hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres. Una frase fácil de recordar, sin tu correo ni tu alias.`}
@@ -166,6 +168,8 @@ export default function RegisterScreen() {
         onChangeText={(v) => set('passwordConfirm', v)}
         error={errors.passwordConfirm}
         secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
         autoComplete="new-password"
         textContentType="newPassword"
       />
