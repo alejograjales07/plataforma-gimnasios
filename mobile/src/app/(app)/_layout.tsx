@@ -31,7 +31,7 @@ export default function AppLayout() {
         headerTitleStyle: { color: brand.colors.text },
       }}>
       <Tabs.Screen name="(inicio)" options={{ title: 'Inicio', headerShown: false, tabBarIcon: icon('home-outline') }} />
-      <Tabs.Screen name="clases" options={{ title: 'Clases', tabBarIcon: icon('barbell-outline') }} />
+      <Tabs.Screen name="clases" options={{ title: 'Clases', headerShown: false, tabBarIcon: icon('barbell-outline') }} />
       <Tabs.Screen name="comunidad" options={{ title: 'Comunidad', tabBarIcon: icon('people-outline') }} />
       <Tabs.Screen
         name="avisos"

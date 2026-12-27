@@ -5,4 +5,7 @@ export const queryKeys = {
   news: ['news'] as const,
   newsComments: (newsId: string) => ['news', newsId, 'comments'] as const,
   branches: ['branches'] as const,
+  classWeek: (branchId: string) => ['classes', 'week', branchId] as const,
+  classes: ['classes'] as const,
+  myReservations: ['classes', 'my-reservations'] as const,
 };

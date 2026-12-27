@@ -118,7 +118,8 @@ solo código para todos los gimnasios (ADR 0002).
 | 12.2 | Proyecto base en `mobile/` y primera conexión desde el iPhone (lista de sedes) |
 | 12.3 | Cuenta: registro, verificación, inicio y cierre de sesión, renovación, recuperar contraseña |
 | 12.4 | Inicio: membresía, noticias y avisos sin leer; publicar noticias (personal con `news.publish`) |
-| 12.5 | Clases grupales y personalizadas |
+| 12.5a | Clases grupales: horario de 7 días por sede y día, reservar, cancelar y mis reservas |
+| 12.5b | Clases personalizadas: instructores, franjas, solicitar, cancelar y calificar. Instructor: mis franjas y solicitudes |
 | 12.6 | Comunidad |
 | 12.7 | Fotos: backend (almacenamiento, validación) y app (subir y mostrar) |
 | 12.8 | Avisos, preferencias y compra de membresía en línea |

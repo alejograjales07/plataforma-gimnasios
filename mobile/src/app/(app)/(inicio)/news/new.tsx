@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { listBranches } from '@/api/branches';
 import { ApiError, messageOf } from '@/api/errors';
 import { publishNews } from '@/api/news';
 import { queryKeys } from '@/api/queryKeys';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -93,32 +94,9 @@ export default function PublishNewsScreen() {
   );
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={[styles.chip, selected && styles.chipSelected]}>
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   body: { minHeight: 160 },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '600', color: brand.colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: brand.colors.border,
-    backgroundColor: '#fff',
-  },
-  chipSelected: { backgroundColor: brand.colors.primary, borderColor: brand.colors.primary },
-  chipText: { color: brand.colors.text },
-  chipTextSelected: { color: brand.colors.primaryText, fontWeight: '600' },
 });
